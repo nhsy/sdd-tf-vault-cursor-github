@@ -41,8 +41,8 @@ resource "vault_pki_secret_backend_root_cert" "root" {
 
 resource "vault_pki_secret_backend_config_urls" "root" {
   backend                 = vault_mount.pki.path
-  issuing_certificates    = ["${var.pki_url_base}/v1/${vault_mount.pki.path}/ca"]
-  crl_distribution_points = ["${var.pki_url_base}/v1/${vault_mount.pki.path}/crl"]
+  issuing_certificates    = ["${var.vault_addr}/v1/${vault_mount.pki.path}/ca"]
+  crl_distribution_points = ["${var.vault_addr}/v1/${vault_mount.pki.path}/crl"]
 
   depends_on = [vault_pki_secret_backend_root_cert.root]
 }
@@ -83,8 +83,8 @@ resource "vault_pki_secret_backend_intermediate_set_signed" "int" {
 
 resource "vault_pki_secret_backend_config_urls" "int" {
   backend                 = vault_mount.pki_int.path
-  issuing_certificates    = ["${var.pki_url_base}/v1/${vault_mount.pki_int.path}/ca"]
-  crl_distribution_points = ["${var.pki_url_base}/v1/${vault_mount.pki_int.path}/crl"]
+  issuing_certificates    = ["${var.vault_addr}/v1/${vault_mount.pki_int.path}/ca"]
+  crl_distribution_points = ["${var.vault_addr}/v1/${vault_mount.pki_int.path}/crl"]
 
   depends_on = [vault_pki_secret_backend_intermediate_set_signed.int]
 }

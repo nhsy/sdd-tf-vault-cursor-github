@@ -1,8 +1,6 @@
-# Provider credentials are not variables: the Vault provider reads VAULT_ADDR and
-# VAULT_TOKEN from the environment, which keeps the token out of Terraform state.
-variable "pki_url_base" {
+variable "vault_addr" {
   type        = string
-  description = "Base URL published in issued certificates for the CA and CRL endpoints. In a real deployment this is the client-facing Vault URL, which need not equal the VAULT_ADDR an operator applies from."
+  description = "Base URL published in issued certificates for the CA and CRL endpoints. Not provider configuration; the provider authenticates from the environment. scripts/apply-platform.sh defaults this to VAULT_ADDR so published URLs match the Vault applied against — override it where the client-facing URL differs from the operator's address."
   default     = "http://127.0.0.1:8200"
 }
 

@@ -49,6 +49,20 @@ export VAULT_ADDR=http://127.0.0.1:8200
 export VAULT_TOKEN=root
 ```
 
+Running Terraform with neither exported fails with `Invalid provider configuration`,
+advising you to add a provider block. Export the two variables instead — the
+absence of the block is deliberate.
+
+The platform layer does take a `vault_addr` variable, but it is not provider
+configuration: it is the base URL published in issued certificates for the CA and
+CRL endpoints. `scripts/apply-platform.sh` defaults it to `VAULT_ADDR` so those
+URLs point at the Vault being applied against. Override it when the client-facing
+URL differs from the address you apply from:
+
+```bash
+export TF_VAR_vault_addr=https://vault.example.com
+```
+
 ## Bootstrap local platform
 
 ### Docker mode (default)

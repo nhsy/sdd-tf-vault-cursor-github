@@ -19,6 +19,12 @@ VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID}}"
 # block or Terraform variable carries the token.
 export VAULT_ADDR VAULT_TOKEN
 
+# var.vault_addr is not provider configuration: it is the base URL published in
+# issued certificates for the CA and CRL endpoints. Default it to the address
+# being applied against so those URLs are reachable; an explicit TF_VAR_vault_addr
+# still wins, for deployments whose client-facing URL differs.
+export TF_VAR_vault_addr="${TF_VAR_vault_addr:-${VAULT_ADDR}}"
+
 echo "[platform] Applying platform Terraform against ${VAULT_ADDR}"
 cd "${ROOT_DIR}/terraform/platform"
 terraform init -input=false

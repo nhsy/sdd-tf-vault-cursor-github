@@ -1,6 +1,6 @@
-output "pki_url_base" {
+output "vault_addr" {
   description = "Base URL published in issued certificates for CA and CRL endpoints"
-  value       = var.pki_url_base
+  value       = var.vault_addr
 }
 
 output "pki_root_path" {
