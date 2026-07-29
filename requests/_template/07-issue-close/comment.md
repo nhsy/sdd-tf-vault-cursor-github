@@ -11,10 +11,10 @@ Vault service onboarding Terraform has been validated and reviewed. Pull request
 ### Resources created
 
 - Policy: `{team}-{service_name}`
-- K8s auth role: `{team}-{service_name}`
+- PKI role: `{team}-{service_name}`
 - Secret paths: (list)
 
 ### Next steps for requester
 
 1. Review and merge the PR
-2. Application team can mount secrets via Vault Agent or direct K8s auth
+2. Application team can read secrets from KV and issue TLS certificates via `pki-int/issue/{role}`

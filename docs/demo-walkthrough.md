@@ -54,7 +54,7 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 
 > Use the plan-to-terraform skill for GH-2.
 
-**Show:** Thin `main.tf` calling `vault-service-onboard` module.
+**Show:** Thin `main.tf` calling `vault-service-onboard` module (KV paths + PKI role).
 
 **Say:** "Request layer is a wrapper. Platform module is the reusable product."
 

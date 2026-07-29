@@ -3,9 +3,14 @@ output "vault_addr" {
   value       = var.vault_addr
 }
 
-output "kubernetes_auth_path" {
-  description = "Path of the Kubernetes auth backend"
-  value       = vault_auth_backend.kubernetes.path
+output "pki_root_path" {
+  description = "Mount path of the Vault-managed root CA"
+  value       = vault_mount.pki.path
+}
+
+output "pki_int_path" {
+  description = "Mount path of the Vault-managed intermediate CA"
+  value       = vault_mount.pki_int.path
 }
 
 output "kv_mount_path" {

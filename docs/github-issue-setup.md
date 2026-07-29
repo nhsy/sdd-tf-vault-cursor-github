@@ -49,10 +49,10 @@ The form automatically applies the `vault-request` label.
 | Service name | `auth-api` |
 | Team | `identity` |
 | Environment | `local` |
-| Kubernetes namespace | `identity` |
-| Kubernetes service account | `auth-api` |
+| Allowed domains | `auth-api.example.com` |
+| Allow subdomains | `no` |
 | Secret paths | `config, session-keys` |
-| Acceptance criteria | Service can authenticate and read config and session-keys |
+| Acceptance criteria | Service can issue TLS certs for allowed domains and read config and session-keys |
 | Platform lead approver | `platform-lead` |
 
 This becomes `requests/GH-<issue-number>-auth-api/` after the `github-issue-to-spec` skill runs.

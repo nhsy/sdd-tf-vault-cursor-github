@@ -19,8 +19,8 @@ Create `requests/<id>/02-plan/plan.md` from an approved spec.
 2. **Copy template** from `requests/_template/02-plan/plan.md`
 3. **Fill sections**:
    - Input mapping table: copy values verbatim from spec (no invention)
-   - Resources table: list `vault_policy`, `vault_kubernetes_auth_backend_role`, `vault_kv_secret_v2`
-   - Risk assessment: over-broad policy, wrong SA binding
+   - Resources table: list `vault_policy`, `vault_pki_secret_backend_role`, `vault_kv_secret_v2`
+   - Risk assessment: over-broad policy, wrong PKI domains
    - Rollback: `terraform destroy` command with correct path
 4. Set status to `Draft`
 5. **Stop** — ask platform engineer to review and approve plan

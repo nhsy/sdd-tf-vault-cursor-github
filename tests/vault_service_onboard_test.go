@@ -42,19 +42,19 @@ func TestVaultServiceOnboardModule(t *testing.T) {
 	uniqueSuffix := fmt.Sprintf("%d", time.Now().Unix())
 	serviceName := "test-svc-" + uniqueSuffix
 	team := "testteam"
+	domain := serviceName + ".example.com"
 
 	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
 		TerraformDir: "../terraform/modules/vault-service-onboard/examples/minimal",
 		Vars: map[string]interface{}{
-			"service_name":         serviceName,
-			"team":                 team,
-			"namespace":            "default",
-			"service_account":      "test-sa",
-			"secret_paths":         []string{"config"},
-			"kubernetes_auth_path": "kubernetes",
-			"kv_mount_path":        "secret",
-			"vault_addr":           vaultAddr,
-			"vault_token":          vaultToken,
+			"service_name":    serviceName,
+			"team":            team,
+			"secret_paths":    []string{"config"},
+			"allowed_domains": []string{domain},
+			"pki_mount_path":  "pki-int",
+			"kv_mount_path":   "secret",
+			"vault_addr":      vaultAddr,
+			"vault_token":     vaultToken,
 		},
 	})
 
@@ -62,10 +62,10 @@ func TestVaultServiceOnboardModule(t *testing.T) {
 	terraform.InitAndApply(t, terraformOptions)
 
 	policyName := terraform.Output(t, terraformOptions, "policy_name")
-	roleName := terraform.Output(t, terraformOptions, "role_name")
+	pkiRoleName := terraform.Output(t, terraformOptions, "pki_role_name")
 
 	assert.Equal(t, team+"-"+serviceName, policyName)
-	assert.Equal(t, team+"-"+serviceName, roleName)
+	assert.Equal(t, team+"-"+serviceName, pkiRoleName)
 
 	// Verify policy exists via vault CLI
 	if _, err := exec.LookPath("vault"); err == nil {
@@ -74,5 +74,12 @@ func TestVaultServiceOnboardModule(t *testing.T) {
 		out, err := cmd.CombinedOutput()
 		require.NoError(t, err, string(out))
 		assert.True(t, strings.Contains(string(out), "teams/"+team+"/"+serviceName))
+		assert.True(t, strings.Contains(string(out), "pki-int/issue/"+pkiRoleName))
+
+		roleCmd := exec.Command("vault", "read", "pki-int/roles/"+pkiRoleName)
+		roleCmd.Env = append(os.Environ(), "VAULT_ADDR="+vaultAddr, "VAULT_TOKEN="+vaultToken)
+		roleOut, err := roleCmd.CombinedOutput()
+		require.NoError(t, err, string(roleOut))
+		assert.True(t, strings.Contains(string(roleOut), domain))
 	}
 }

@@ -30,21 +30,22 @@ provider "vault" {
 module "service_onboard" {
   source = "../../../terraform/modules/vault-service-onboard"
 
-  service_name         = "SERVICE_NAME"
-  team                 = "TEAM"
-  namespace            = "NAMESPACE"
-  service_account      = "SERVICE_ACCOUNT"
-  secret_paths         = ["config", "db"]
-  kubernetes_auth_path = "kubernetes"
-  kv_mount_path        = "secret"
+  service_name       = "SERVICE_NAME"
+  team               = "TEAM"
+  secret_paths       = ["config", "db"]
+  allowed_domains    = ["SERVICE_NAME.example.com"]
+  allow_bare_domains = true
+  allow_subdomains   = false
+  pki_mount_path     = "pki-int"
+  kv_mount_path      = "secret"
 }
 
 output "policy_name" {
   value = module.service_onboard.policy_name
 }
 
-output "role_name" {
-  value = module.service_onboard.role_name
+output "pki_role_name" {
+  value = module.service_onboard.pki_role_name
 }
 
 output "secret_paths" {

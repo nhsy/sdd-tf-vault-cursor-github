@@ -17,8 +17,8 @@ Each phase lives in its own directory under `requests/GH-<issue-number>-<service
 For each approved **Vault service onboarding** request, the copilot produces:
 
 - **KV v2 secret paths** under `secret/teams/<team>/<service>/`
-- **Least-privilege Vault ACL policy** scoped to those paths
-- **Kubernetes auth role** bound to a Kubernetes service account
+- **Least-privilege Vault ACL policy** scoped to those paths and PKI issue/sign
+- **PKI role** on `pki-int` for TLS certificate issuance to approved domains
 
 ## Stack (all OSS, runs locally)
 
@@ -62,7 +62,7 @@ task up               # Vault dev server + Terraform platform
 task test:local       # Terratest against local Vault
 ```
 
-`task up` starts Vault in dev mode (Docker container by default), then applies platform Terraform to enable the Kubernetes auth backend. Full auth backend configuration (CA cert, token reviewer JWT) requires a live cluster and is omitted locally — request modules still create policies, roles, and KV paths.
+`task up` starts Vault in dev mode (Docker container by default), then applies platform Terraform which mounts `pki` (Vault-managed root CA) and `pki-int` (intermediate CA signed by the root). Request modules create policies, KV paths, and PKI roles on `pki-int`.
 
 CLI mode alternative (no Docker required):
 
@@ -144,6 +144,10 @@ Skills are **explicitly invoked** — the agent does not autonomously skip gates
 4. **Least privilege** — Vault policies are generated from Issue fields and reviewed before implementation
 5. **Evidence for auditors** — Validation reports and Bugbot findings are committed artifacts
 6. **Local parity** — Same Terraform modules run on Vault dev and would target real clusters via environment tfvars
+
+## Related
+
+PKI role module pattern adapted from [terraform-vault-gha-cicd](https://github.com/nhsy-hcp/terraform-vault-gha-cicd). This repo uses a simpler Vault-managed root (`pki`) + intermediate (`pki-int`) chain suitable for local demos.
 
 ## Demo
 

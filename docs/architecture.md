@@ -56,8 +56,8 @@ flowchart TB
   module --> vault
 ```
 
-- **Platform layer** — applied once; enables Kubernetes auth backend only (KV mount provided by Vault dev mode). Auth backend configuration (CA cert, token reviewer JWT) requires a live cluster and is omitted locally.
-- **Module** — reusable `vault-service-onboard` for any service
+- **Platform layer** — applied once; mounts Vault-managed root CA (`pki`) and intermediate CA (`pki-int` signed by the root). KV mount provided by Vault dev mode.
+- **Module** — reusable `vault-service-onboard` for any service (policy, PKI role, KV scaffolding)
 - **Request layer** — thin wrapper per GitHub Issue with values from approved spec
 
 ## Local runtime
@@ -82,8 +82,8 @@ Platform Terraform state is stored locally at `.terraform-platform.tfstate` (als
 
 Each service receives:
 
-1. **Vault policy** — read/list on `secret/data/teams/{team}/{service}/*` only
-2. **Kubernetes auth role** — bound to `{namespace}/{service_account}`
+1. **Vault policy** — read/list on `secret/data/teams/{team}/{service}/*` and create/update on `pki-int/issue|sign/{role}`
+2. **PKI role** — certificate issuance for approved `allowed_domains` on `pki-int`
 3. **KV paths** — scaffolded under team prefix
 
 Policies are derived from GitHub Issue fields, written into the spec, reviewed in the plan, and copied verbatim into Terraform. No path invention by the agent.
@@ -93,10 +93,11 @@ Policies are derived from GitHub Issue fields, written into the spec, reviewed i
 Local demo environments cannot depend on cloud accounts or enterprise licences. Vault dev mode (Docker or CLI) provides sufficient fidelity to demonstrate:
 
 - Terraform plan/apply against a real Vault API
-- Kubernetes auth role creation (metadata binding; no live cluster required locally)
+- Vault-managed PKI root + intermediate CA chain
+- PKI role and KV path creation
 - Full validation pipeline
 
-Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster with full Kubernetes auth backend configuration (CA cert and token reviewer JWT bound to the target cluster).
+Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster (typically an offline or HSM-backed root CA rather than a Vault-managed root).
 
 GitHub Issues are closed manually in phase 7 after PR merge — not via `Closes #` in the PR body.
 

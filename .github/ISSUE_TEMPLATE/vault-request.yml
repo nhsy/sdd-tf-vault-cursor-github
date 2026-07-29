@@ -1,5 +1,5 @@
 name: Vault Service Onboarding Request
-description: Request onboarding of a new service to Vault (KV secrets + Kubernetes auth)
+description: Request onboarding of a new service to Vault (KV secrets + PKI certificate role)
 title: "Onboard <service-name> to Vault"
 labels:
   - vault-request
@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form to request Vault secret paths and a Kubernetes auth role for your service.
+        Use this form to request Vault secret paths and a PKI certificate issuance role for your service.
         All fields are required. Incomplete requests will be returned to the requester.
 
   - type: input
@@ -41,21 +41,24 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: namespace
+  - type: textarea
+    id: allowed_domains
     attributes:
-      label: Kubernetes namespace
-      description: Namespace where the service account lives (e.g. payments)
-      placeholder: payments
+      label: Allowed domains
+      description: Comma-separated domains for which the service may request TLS certificates (e.g. payments-api.example.com)
+      placeholder: "payments-api.example.com"
     validations:
       required: true
 
-  - type: input
-    id: service_account
+  - type: dropdown
+    id: allow_subdomains
     attributes:
-      label: Kubernetes service account
-      description: Service account name that will authenticate to Vault (e.g. payments-api)
-      placeholder: payments-api
+      label: Allow subdomains
+      description: Whether certificates may be issued for subdomains of the allowed domains
+      options:
+        - "no"
+        - "yes"
+      default: 0
     validations:
       required: true
 
@@ -74,9 +77,9 @@ body:
       label: Acceptance criteria
       description: How will you confirm the request is fulfilled?
       placeholder: |
-        - Service can authenticate via Kubernetes auth
+        - Service can issue TLS certificates for allowed domains via PKI
         - Service can read config and db secrets from Vault
-        - Policy scoped to team paths only
+        - Policy scoped to team paths and PKI role only
     validations:
       required: true
 

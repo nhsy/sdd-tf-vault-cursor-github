@@ -26,26 +26,26 @@ Values copied verbatim from approved spec — do not invent:
 |-----------------|-------|------------------|
 | `service_name` | | R1 |
 | `team` | | R2 |
-| `namespace` | | R3 |
-| `service_account` | | R4 |
+| `allowed_domains` | | R3 |
+| `allow_subdomains` | | R4 |
 | `secret_paths` | | R5 |
-| `kubernetes_auth_path` | `kubernetes` | Platform default |
+| `pki_mount_path` | `pki-int` | Platform default |
 | `kv_mount_path` | `secret` | Platform default |
 
 ## Resources created
 
 | Resource | Name | Purpose |
 |----------|------|---------|
-| `vault_policy` | `{team}-{service_name}` | Least-privilege read/list |
-| `vault_kubernetes_auth_backend_role` | `{team}-{service_name}` | SA binding |
+| `vault_policy` | `{team}-{service_name}` | Least-privilege KV read/list + PKI issue/sign |
+| `vault_pki_secret_backend_role` | `{team}-{service_name}` | TLS cert issuance for allowed domains |
 | `vault_kv_secret_v2` | per path in `secret_paths` | Path scaffolding |
 
 ## Risk assessment
 
 | Risk | Mitigation |
 |------|------------|
-| Over-broad policy | Policy scoped to single service path prefix |
-| Wrong SA binding | Values taken from spec, validated in plan review |
+| Over-broad policy | Policy scoped to single service path prefix and PKI role |
+| Wrong PKI domains | Values taken from spec, validated in plan review |
 
 ## Rollback
 

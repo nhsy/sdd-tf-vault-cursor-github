@@ -18,6 +18,14 @@ path "${local.secret_meta}/*" {
 path "${local.secret_meta}/" {
   capabilities = ["list"]
 }
+
+path "${var.pki_mount_path}/issue/${local.role_name}" {
+  capabilities = ["create", "update"]
+}
+
+path "${var.pki_mount_path}/sign/${local.role_name}" {
+  capabilities = ["create", "update"]
+}
 EOT
 }
 
@@ -26,14 +34,18 @@ resource "vault_policy" "service" {
   policy = local.policy_document
 }
 
-resource "vault_kubernetes_auth_backend_role" "service" {
-  backend                          = var.kubernetes_auth_path
-  role_name                        = local.role_name
-  bound_service_account_names      = [var.service_account]
-  bound_service_account_namespaces = [var.namespace]
-  token_policies                   = [vault_policy.service.name]
-  token_ttl                        = var.token_ttl
-  token_max_ttl                    = var.token_max_ttl
+module "pki_role" {
+  source = "../pki-role"
+
+  backend            = var.pki_mount_path
+  name               = local.role_name
+  allowed_domains    = var.allowed_domains
+  allow_bare_domains = var.allow_bare_domains
+  allow_subdomains   = var.allow_subdomains
+  ttl                = var.cert_ttl
+  max_ttl            = var.cert_max_ttl
+  key_type           = var.key_type
+  key_bits           = var.key_bits
 }
 
 # Scaffold empty secrets so paths exist and appear in plan output.

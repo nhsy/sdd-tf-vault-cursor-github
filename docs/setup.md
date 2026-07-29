@@ -43,7 +43,7 @@ task up
 This will:
 
 1. Start a Vault dev container on port 8200
-2. Apply platform Terraform (enables Kubernetes auth backend)
+2. Apply platform Terraform (mounts `pki` root CA and `pki-int` intermediate CA)
 
 ### CLI mode
 
@@ -54,7 +54,7 @@ VAULT_DEV_MODE=cli task up
 This will:
 
 1. Launch `vault server -dev` in the background
-2. Apply platform Terraform (enables Kubernetes auth backend)
+2. Apply platform Terraform (mounts `pki` root CA and `pki-int` intermediate CA)
 
 Verify (both modes):
 
@@ -68,7 +68,7 @@ curl -s http://127.0.0.1:8200/v1/sys/health | jq .
 task test:local
 ```
 
-Terratest applies the `vault-service-onboard` module against local Vault and verifies policy and auth role creation.
+Terratest applies the `vault-service-onboard` module against local Vault and verifies policy and PKI role creation.
 
 ## MCP configuration (Cursor)
 

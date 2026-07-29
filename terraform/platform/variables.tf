@@ -11,8 +11,26 @@ variable "vault_token" {
   sensitive   = true
 }
 
-variable "kubernetes_auth_path" {
+variable "pki_root_path" {
   type        = string
-  description = "Path for the Kubernetes auth backend"
-  default     = "kubernetes"
+  description = "Mount path for the Vault-managed root CA"
+  default     = "pki"
+}
+
+variable "pki_int_path" {
+  type        = string
+  description = "Mount path for the Vault-managed intermediate CA"
+  default     = "pki-int"
+}
+
+variable "pki_root_common_name" {
+  type        = string
+  description = "Common name for the root CA certificate"
+  default     = "Platform Root CA"
+}
+
+variable "pki_int_common_name" {
+  type        = string
+  description = "Common name for the intermediate CA certificate"
+  default     = "Platform Intermediate CA"
 }

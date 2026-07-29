@@ -9,13 +9,13 @@ alwaysApply: false
 ## Security
 
 - **Never hardcode tokens** — use `var.vault_token` with `sensitive = true`
-- **Least privilege** — policies scoped to `secret/data/teams/{team}/{service}/*` only
+- **Least privilege** — policies scoped to `secret/data/teams/{team}/{service}/*` and PKI issue/sign for the service role only
 - **Dev tokens only locally** — default `root` token is for Vault dev mode only
 
 ## Naming
 
 - Policy: `{team}-{service_name}` (e.g. `payments-payments-api`)
-- K8s auth role: same as policy name
+- PKI role: same as policy name
 - Secret paths: `teams/{team}/{service_name}/{path}` under KV mount `secret`
 
 ## Module usage

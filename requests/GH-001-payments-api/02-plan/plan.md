@@ -10,7 +10,7 @@
 
 ## Summary
 
-Onboard `payments-api` to Vault using the standard `vault-service-onboard` module. Creates a least-privilege policy, Kubernetes auth role bound to the `payments` namespace service account, and scaffolds `config` and `db` secret paths.
+Onboard `payments-api` to Vault using the standard `vault-service-onboard` module. Creates a least-privilege policy (KV + PKI), a PKI role for `payments-api.example.com`, and scaffolds `config` and `db` secret paths.
 
 ## Module selection
 
@@ -26,26 +26,26 @@ Values copied verbatim from approved spec:
 |-----------------|-------|------------------|
 | `service_name` | `payments-api` | R1 |
 | `team` | `payments` | R2 |
-| `namespace` | `payments` | R3 |
-| `service_account` | `payments-api` | R4 |
+| `allowed_domains` | `["payments-api.example.com"]` | R3 |
+| `allow_subdomains` | `false` | R4 |
 | `secret_paths` | `["config", "db"]` | R5 |
-| `kubernetes_auth_path` | `kubernetes` | Platform default |
+| `pki_mount_path` | `pki-int` | Platform default |
 | `kv_mount_path` | `secret` | Platform default |
 
 ## Resources created
 
 | Resource | Name | Purpose |
 |----------|------|---------|
-| `vault_policy` | `payments-payments-api` | Read/list on `secret/teams/payments/payments-api/*` |
-| `vault_kubernetes_auth_backend_role` | `payments-payments-api` | Bind to `payments/payments-api` SA |
+| `vault_policy` | `payments-payments-api` | Read/list on team KV paths + PKI issue/sign |
+| `vault_pki_secret_backend_role` | `payments-payments-api` | Issue TLS certs for `payments-api.example.com` |
 | `vault_kv_secret_v2` | `config`, `db` | Path scaffolding with lifecycle ignore on data |
 
 ## Risk assessment
 
 | Risk | Mitigation |
 |------|------------|
-| Over-broad policy | Policy scoped to `teams/payments/payments-api/*` only |
-| Wrong SA binding | Values from spec: namespace `payments`, SA `payments-api` |
+| Over-broad policy | Policy scoped to `teams/payments/payments-api/*` and PKI role only |
+| Wrong PKI domains | Values from spec: `payments-api.example.com`, subdomains disallowed |
 
 ## Rollback
 

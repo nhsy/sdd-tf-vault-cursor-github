@@ -17,21 +17,27 @@ variable "team" {
   type = string
 }
 
-variable "namespace" {
-  type = string
-}
-
-variable "service_account" {
-  type = string
-}
-
 variable "secret_paths" {
   type = list(string)
 }
 
-variable "kubernetes_auth_path" {
+variable "allowed_domains" {
+  type = list(string)
+}
+
+variable "allow_bare_domains" {
+  type    = bool
+  default = true
+}
+
+variable "allow_subdomains" {
+  type    = bool
+  default = false
+}
+
+variable "pki_mount_path" {
   type    = string
-  default = "kubernetes"
+  default = "pki-int"
 }
 
 variable "kv_mount_path" {
@@ -56,21 +62,22 @@ provider "vault" {
 module "under_test" {
   source = "../../"
 
-  service_name         = var.service_name
-  team                 = var.team
-  namespace            = var.namespace
-  service_account      = var.service_account
-  secret_paths         = var.secret_paths
-  kubernetes_auth_path = var.kubernetes_auth_path
-  kv_mount_path        = var.kv_mount_path
+  service_name       = var.service_name
+  team               = var.team
+  secret_paths       = var.secret_paths
+  allowed_domains    = var.allowed_domains
+  allow_bare_domains = var.allow_bare_domains
+  allow_subdomains   = var.allow_subdomains
+  pki_mount_path     = var.pki_mount_path
+  kv_mount_path      = var.kv_mount_path
 }
 
 output "policy_name" {
   value = module.under_test.policy_name
 }
 
-output "role_name" {
-  value = module.under_test.role_name
+output "pki_role_name" {
+  value = module.under_test.pki_role_name
 }
 
 output "secret_paths" {

@@ -8,25 +8,32 @@ variable "team" {
   description = "Team owning the service (e.g. payments)"
 }
 
-variable "namespace" {
-  type        = string
-  description = "Kubernetes namespace for the service account"
-}
-
-variable "service_account" {
-  type        = string
-  description = "Kubernetes service account name bound to the Vault role"
-}
-
 variable "secret_paths" {
   type        = list(string)
   description = "Secret path suffixes under teams/{team}/{service_name}/ (e.g. [\"config\", \"db\"])"
 }
 
-variable "kubernetes_auth_path" {
+variable "allowed_domains" {
+  type        = list(string)
+  description = "Domains for which the PKI role may issue certificates"
+}
+
+variable "allow_bare_domains" {
+  type        = bool
+  description = "Whether to allow bare domains in allowed_domains"
+  default     = true
+}
+
+variable "allow_subdomains" {
+  type        = bool
+  description = "Whether to allow subdomains of allowed_domains"
+  default     = false
+}
+
+variable "pki_mount_path" {
   type        = string
-  description = "Path of the Kubernetes auth backend (from platform outputs)"
-  default     = "kubernetes"
+  description = "Mount path of the intermediate PKI secrets engine"
+  default     = "pki-int"
 }
 
 variable "kv_mount_path" {
@@ -35,14 +42,26 @@ variable "kv_mount_path" {
   default     = "secret"
 }
 
-variable "token_ttl" {
-  type        = number
-  description = "Default token TTL in seconds for the Kubernetes auth role"
-  default     = 3600
+variable "cert_ttl" {
+  type        = string
+  description = "Default TTL for certificates issued by the PKI role"
+  default     = "24h"
 }
 
-variable "token_max_ttl" {
+variable "cert_max_ttl" {
+  type        = string
+  description = "Maximum TTL for certificates issued by the PKI role"
+  default     = "168h"
+}
+
+variable "key_type" {
+  type        = string
+  description = "Key algorithm for issued certificates: rsa, ec, or any"
+  default     = "ec"
+}
+
+variable "key_bits" {
   type        = number
-  description = "Maximum token TTL in seconds for the Kubernetes auth role"
-  default     = 7200
+  description = "Key bits for issued certificates (e.g. 256 for EC)"
+  default     = 256
 }

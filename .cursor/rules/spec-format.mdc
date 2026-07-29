@@ -23,8 +23,8 @@ For GitHub Issue intake validation (required fields, labels, rejection criteria)
 |-------------|------------------|
 | Service name | R1 |
 | Team | R2 |
-| Kubernetes namespace | R3 |
-| Kubernetes service account | R4 |
+| Allowed domains | R3 |
+| Allow subdomains | R4 |
 | Secret paths | R5 |
 | Environment | Context and Non-goals (not a separate requirement) |
 | Acceptance criteria | Verification checklist (requester-facing items) |
@@ -36,8 +36,8 @@ Combine two sources:
 
 1. **From the issue** — copy acceptance criteria from `### Acceptance criteria` verbatim or as checkboxes
 2. **Standard technical checks** — always include:
-   - Vault policy `{team}-{service_name}` with read/list on team paths only
-   - Kubernetes auth role bound to `{namespace}/{service_account}`
+   - Vault policy `{team}-{service_name}` with read/list on team paths and PKI issue/sign on the service role
+   - PKI role `{team}-{service_name}` with `allowed_domains` from the issue
    - KV paths scaffolded under `secret/teams/{team}/{service_name}/`
    - `terraform plan` shows only expected resources
 

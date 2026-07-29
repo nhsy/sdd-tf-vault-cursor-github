@@ -3,9 +3,9 @@ output "policy_name" {
   value       = vault_policy.service.name
 }
 
-output "role_name" {
-  description = "Name of the Kubernetes auth role"
-  value       = vault_kubernetes_auth_backend_role.service.role_name
+output "pki_role_name" {
+  description = "Name of the PKI secret backend role"
+  value       = module.pki_role.name
 }
 
 output "secret_paths" {
@@ -13,7 +13,7 @@ output "secret_paths" {
   value       = [for p in var.secret_paths : "${var.kv_mount_path}/teams/${var.team}/${var.service_name}/${p}"]
 }
 
-output "auth_backend" {
-  description = "Kubernetes auth backend path"
-  value       = var.kubernetes_auth_path
+output "pki_mount_path" {
+  description = "PKI intermediate mount path used for certificate issuance"
+  value       = var.pki_mount_path
 }

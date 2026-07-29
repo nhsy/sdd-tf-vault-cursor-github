@@ -16,8 +16,8 @@ Required label: `vault-request` (applied automatically by the issue form)
 | Service name | Issue body `### Service name` | `payments-api` |
 | Team | Issue body `### Team` | `payments` |
 | Environment | Issue body `### Environment` | `local` |
-| K8s namespace | Issue body `### Kubernetes namespace` | `payments` |
-| K8s service account | Issue body `### Kubernetes service account` | `payments-api` |
+| Allowed domains | Issue body `### Allowed domains` | `payments-api.example.com` |
+| Allow subdomains | Issue body `### Allow subdomains` | `no` |
 | Secret paths | Issue body `### Secret paths` | `config, db` |
 | Acceptance criteria | Issue body `### Acceptance criteria` | free text |
 | Platform lead approver | Issue body `### Platform lead approver` | `platform-lead` |
@@ -29,7 +29,7 @@ Required label: `vault-request` (applied automatically by the issue form)
 
 ## Rejection criteria
 
-Reject issues missing service name, team, namespace, service account, or secret paths.
+Reject issues missing service name, team, allowed domains, allow subdomains, or secret paths.
 Ask requester to complete the issue form before writing a spec.
 
 ## Workflow statuses

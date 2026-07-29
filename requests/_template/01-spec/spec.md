@@ -17,8 +17,8 @@
 |---|-------------|----------------------|
 | R1 | | Service name |
 | R2 | | Team |
-| R3 | | K8s namespace |
-| R4 | | K8s service account |
+| R3 | | Allowed domains |
+| R4 | | Allow subdomains |
 | R5 | | Secret paths |
 
 ## Non-goals
@@ -26,6 +26,7 @@
 - Production Vault cluster changes (local environment only in v1)
 - Application secret value injection (paths only)
 - Cross-team secret access
+- Issuing certificates outside approved domains
 
 ## Verification
 
@@ -33,8 +34,8 @@ How we will confirm this request is fulfilled. Merge acceptance criteria from th
 
 <!-- Copy ### Acceptance criteria from the issue, then ensure these technical checks are included: -->
 
-- [ ] Vault policy `{team}-{service_name}` exists with read/list on team paths only
-- [ ] Kubernetes auth role bound to `{namespace}/{service_account}`
+- [ ] Vault policy `{team}-{service_name}` exists with read/list on team paths and PKI issue/sign on the service role
+- [ ] PKI role `{team}-{service_name}` with `allowed_domains` from the issue
 - [ ] KV paths scaffolded: `secret/teams/{team}/{service_name}/{path}` for each requested path
 - [ ] `terraform plan` shows only expected resources
 - [ ] Terratest or manual Vault CLI confirms policy content

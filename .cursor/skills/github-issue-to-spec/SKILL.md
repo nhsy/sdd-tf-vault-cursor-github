@@ -20,8 +20,8 @@ Convert a GitHub infrastructure request issue into `requests/GH-<issue-number>-<
 3. **Parse fields** from the structured issue body (each section is prefixed `### Field name`):
    - Service name → R1
    - Team → R2
-   - Kubernetes namespace → R3
-   - Kubernetes service account → R4
+   - Allowed domains → R3
+   - Allow subdomains → R4
    - Secret paths → R5
    - Environment → Context and Non-goals
    - Acceptance criteria → Verification checklist (requester items)
