@@ -2,7 +2,7 @@ version: '3'
 
 vars:
   REQUEST: '{{.REQUEST | default "GH-001-payments-api"}}'
-  KIND_CLUSTER_NAME: '{{.KIND_CLUSTER_NAME | default "pe-copilot"}}'
+  VAULT_DEV_MODE: '{{.VAULT_DEV_MODE | default "docker"}}'
 
 tasks:
   default:
@@ -20,21 +20,26 @@ tasks:
     desc: Check required dependencies are installed
     cmds:
       - |
-        for cmd in docker kind kubectl helm terraform go; do
+        for cmd in terraform go curl; do
           command -v "$cmd" >/dev/null 2>&1 || { echo "Missing: $cmd"; exit 1; }
         done
+        if [ "${VAULT_DEV_MODE:-docker}" = "cli" ]; then
+          command -v vault >/dev/null 2>&1 || { echo "Missing: vault (required for VAULT_DEV_MODE=cli)"; exit 1; }
+        else
+          command -v docker >/dev/null 2>&1 || { echo "Missing: docker (required for VAULT_DEV_MODE=docker)"; exit 1; }
+        fi
         echo "All required dependencies found."
 
   up:
-    desc: Start local Kind cluster and Vault dev mode
+    desc: Start Vault dev server and apply platform Terraform
     cmds:
       - task: init
       - ./platform/scripts/bootstrap.sh
-      - cd terraform/platform && terraform init -backend=false -input=false
+      - cd terraform/platform && terraform init -input=false
       - cd terraform/platform && terraform apply -auto-approve
 
   down:
-    desc: Stop and tear down the local development environment
+    desc: Stop Vault dev server (container or CLI process)
     cmds:
       - ./platform/scripts/teardown.sh
 
@@ -78,7 +83,7 @@ tasks:
       - |
         #!/usr/bin/env bash
         set -a
-        [ -f .platform-state ] && . .platform-state
+        [ -f .tmp/platform-state ] && . .tmp/platform-state
         export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
         export VAULT_TOKEN="${VAULT_TOKEN:-root}"
         cd tests && go test -v -count=1 -timeout 10m ./...

@@ -20,8 +20,8 @@ die() { echo "[validate] ERROR: $*" >&2; exit 1; }
 
 mkdir -p "${REQ_DIR}/04-validation"
 
-# Ensure Vault port-forward when platform is bootstrapped
-if [ -f "${ROOT_DIR}/.platform-state" ]; then
+# Ensure Vault is reachable when platform is bootstrapped
+if [ -f "${ROOT_DIR}/.tmp/platform-state" ]; then
   "${ROOT_DIR}/scripts/ensure-vault-ready.sh" >/dev/null 2>&1 || true
 fi
 

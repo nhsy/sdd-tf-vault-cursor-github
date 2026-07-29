@@ -1,139 +1,136 @@
 #!/usr/bin/env bash
-# Bootstrap local Kind cluster and Vault dev mode.
-# Requires: docker, kind, kubectl, helm, terraform (for platform apply)
+# Bootstrap local Vault dev mode (Docker or CLI).
+# Requires: docker (VAULT_DEV_MODE=docker) or vault CLI (VAULT_DEV_MODE=cli)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-KIND_CLUSTER_NAME="${KIND_CLUSTER_NAME:-pe-copilot}"
-VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
-VAULT_RELEASE="${VAULT_RELEASE:-vault}"
-STATE_FILE="${ROOT_DIR}/.platform-state"
+TMP_DIR="${ROOT_DIR}/.tmp"
+STATE_FILE="${TMP_DIR}/platform-state"
+VAULT_DEV_LOG="${TMP_DIR}/vault-dev.log"
+VAULT_DEV_MODE="${VAULT_DEV_MODE:-docker}"
+VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
+VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
+VAULT_TOKEN="${VAULT_TOKEN:-root}"
 
 log() { echo "[bootstrap] $*"; }
 die() { echo "[bootstrap] ERROR: $*" >&2; exit 1; }
-
-ensure_port_forward() {
-  if curl -sf "${VAULT_ADDR:-http://127.0.0.1:8200}/v1/sys/health" >/dev/null 2>&1; then
-    return 0
-  fi
-  log "Restarting Vault port-forward..."
-  nohup kubectl port-forward svc/"${VAULT_RELEASE}" 8200:8200 \
-    -n "${VAULT_NAMESPACE}" \
-    --context "kind-${KIND_CLUSTER_NAME}" \
-    >> "${ROOT_DIR}/.vault-port-forward.log" 2>&1 &
-  PF_PID=$!
-  disown "${PF_PID}" 2>/dev/null || true
-  for _ in $(seq 1 15); do
-    if curl -sf "${VAULT_ADDR:-http://127.0.0.1:8200}/v1/sys/health" >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep 1
-  done
-  die "Vault port-forward failed to become reachable"
-}
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"
 }
 
-require_cmd kind
-require_cmd kubectl
-require_cmd helm
-require_cmd docker
+vault_healthy() {
+  curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1
+}
 
-if ! docker info >/dev/null 2>&1; then
-  die "Docker is not running. Start Docker and retry."
+wait_for_vault() {
+  for _ in $(seq 1 15); do
+    if vault_healthy; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+if vault_healthy; then
+  log "Vault already reachable at ${VAULT_ADDR}"
+  exit 0
 fi
 
-# --- Kind cluster ---
-if kind get clusters 2>/dev/null | grep -qx "${KIND_CLUSTER_NAME}"; then
-  log "Kind cluster '${KIND_CLUSTER_NAME}' already exists"
-else
-  log "Creating Kind cluster '${KIND_CLUSTER_NAME}'..."
-  kind create cluster --config "${ROOT_DIR}/platform/kind/cluster.yaml" --name "${KIND_CLUSTER_NAME}"
-fi
+mkdir -p "${TMP_DIR}"
 
-kubectl cluster-info --context "kind-${KIND_CLUSTER_NAME}" >/dev/null
-log "Kind cluster ready"
+case "${VAULT_DEV_MODE}" in
+  docker)
+    require_cmd docker
+    if ! docker info >/dev/null 2>&1; then
+      die "Docker is not running. Start Docker and retry."
+    fi
 
-# --- Vault via Helm ---
-helm repo add hashicorp https://helm.releases.hashicorp.com 2>/dev/null || true
-helm repo update hashicorp
+    start_or_create_container() {
+      if docker ps -a --format '{{.Names}}' | grep -qx "${VAULT_CONTAINER_NAME}"; then
+        if docker ps --format '{{.Names}}' | grep -qx "${VAULT_CONTAINER_NAME}"; then
+          log "Vault container '${VAULT_CONTAINER_NAME}' already running"
+        else
+          log "Starting existing Vault container '${VAULT_CONTAINER_NAME}'..."
+          docker start "${VAULT_CONTAINER_NAME}"
+        fi
+      else
+        log "Creating Vault dev container '${VAULT_CONTAINER_NAME}'..."
+        docker run -d \
+          --name "${VAULT_CONTAINER_NAME}" \
+          -p 8200:8200 \
+          -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_TOKEN}" \
+          -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
+          hashicorp/vault:latest \
+          server -dev
+      fi
+    }
 
-if helm status "${VAULT_RELEASE}" -n "${VAULT_NAMESPACE}" --kube-context "kind-${KIND_CLUSTER_NAME}" >/dev/null 2>&1; then
-  log "Vault Helm release already installed"
-else
-  log "Installing Vault (dev mode)..."
-  helm install "${VAULT_RELEASE}" hashicorp/vault \
-    --namespace "${VAULT_NAMESPACE}" \
-    --create-namespace \
-    --kube-context "kind-${KIND_CLUSTER_NAME}" \
-    --values "${ROOT_DIR}/platform/helm/vault-values-dev.yaml" \
-    --wait --timeout 5m
-fi
+    start_or_create_container
 
-log "Waiting for Vault pod..."
-kubectl wait --for=condition=ready pod \
-  -l app.kubernetes.io/name=vault \
-  -n "${VAULT_NAMESPACE}" \
-  --context "kind-${KIND_CLUSTER_NAME}" \
-  --timeout=120s
+    if ! wait_for_vault; then
+      log "Vault container not healthy; recreating with hashicorp/vault:latest dev mode..."
+      docker stop "${VAULT_CONTAINER_NAME}" 2>/dev/null || true
+      docker rm "${VAULT_CONTAINER_NAME}" 2>/dev/null || true
+      docker run -d \
+        --name "${VAULT_CONTAINER_NAME}" \
+        -p 8200:8200 \
+        -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_TOKEN}" \
+        -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
+        hashicorp/vault:latest \
+        server -dev
+      wait_for_vault || die "Vault not reachable at ${VAULT_ADDR} after recreate"
+    fi
 
-# --- Port-forward Vault to localhost ---
-PF_PID=""
-if [ -f "${STATE_FILE}" ]; then
-  # shellcheck disable=SC1090
-  source "${STATE_FILE}" 2>/dev/null || true
-fi
-
-if [ -n "${PF_PID:-}" ] && kill -0 "${PF_PID}" 2>/dev/null; then
-  log "Vault port-forward already running (pid ${PF_PID})"
-else
-  log "Starting Vault port-forward on localhost:8200..."
-  nohup kubectl port-forward svc/"${VAULT_RELEASE}" 8200:8200 \
-    -n "${VAULT_NAMESPACE}" \
-    --context "kind-${KIND_CLUSTER_NAME}" \
-    >> "${ROOT_DIR}/.vault-port-forward.log" 2>&1 &
-  PF_PID=$!
-  disown "${PF_PID}" 2>/dev/null || true
-  sleep 2
-fi
-
-export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
-export VAULT_TOKEN="${VAULT_TOKEN:-root}"
-
-ensure_port_forward
-log "Vault API reachable at ${VAULT_ADDR}"
-
-# --- Service account token for Kubernetes auth (K8s 1.24+ does not auto-create) ---
-if ! kubectl get secret vault-sa-token -n "${VAULT_NAMESPACE}" \
-  --context "kind-${KIND_CLUSTER_NAME}" >/dev/null 2>&1; then
-  log "Creating Vault service account token secret..."
-  kubectl apply --context "kind-${KIND_CLUSTER_NAME}" -f - <<EOF
-apiVersion: v1
-kind: Secret
-metadata:
-  name: vault-sa-token
-  namespace: ${VAULT_NAMESPACE}
-  annotations:
-    kubernetes.io/service-account.name: ${VAULT_RELEASE}
-type: kubernetes.io/service-account-token
-EOF
-  sleep 3
-fi
-
-# --- Write state file ---
-cat > "${STATE_FILE}" <<EOF
-KIND_CLUSTER_NAME=${KIND_CLUSTER_NAME}
+    cat > "${STATE_FILE}" <<EOF
+VAULT_DEV_MODE=${VAULT_DEV_MODE}
 VAULT_ADDR=${VAULT_ADDR}
 VAULT_TOKEN=${VAULT_TOKEN}
-PF_PID=${PF_PID}
-KUBECONFIG_CONTEXT=kind-${KIND_CLUSTER_NAME}
+VAULT_CONTAINER_NAME=${VAULT_CONTAINER_NAME}
 EOF
+    ;;
+
+  cli)
+    require_cmd vault
+    require_cmd curl
+
+    VAULT_PID=""
+    if [ -f "${STATE_FILE}" ]; then
+      # shellcheck disable=SC1090
+      source "${STATE_FILE}" 2>/dev/null || true
+    fi
+
+    if [ -n "${VAULT_PID:-}" ] && kill -0 "${VAULT_PID}" 2>/dev/null; then
+      log "Vault dev server already running (pid ${VAULT_PID})"
+    else
+      log "Starting Vault dev server via CLI..."
+      nohup vault server -dev \
+        -dev-root-token-id="${VAULT_TOKEN}" \
+        -dev-listen-address=127.0.0.1:8200 \
+        >> "${VAULT_DEV_LOG}" 2>&1 &
+      VAULT_PID=$!
+      disown "${VAULT_PID}" 2>/dev/null || true
+    fi
+
+    wait_for_vault || die "Vault not reachable at ${VAULT_ADDR}"
+
+    cat > "${STATE_FILE}" <<EOF
+VAULT_DEV_MODE=${VAULT_DEV_MODE}
+VAULT_ADDR=${VAULT_ADDR}
+VAULT_TOKEN=${VAULT_TOKEN}
+VAULT_PID=${VAULT_PID}
+EOF
+    ;;
+
+  *)
+    die "Invalid VAULT_DEV_MODE='${VAULT_DEV_MODE}'. Use 'docker' or 'cli'."
+    ;;
+esac
 
 log "Bootstrap complete."
+log "  VAULT_DEV_MODE=${VAULT_DEV_MODE}"
 log "  VAULT_ADDR=${VAULT_ADDR}"
 log "  VAULT_TOKEN=${VAULT_TOKEN}"
-log "  Context: kind-${KIND_CLUSTER_NAME}"
 log ""
-log "Next: task up   # configure Kubernetes auth via Terraform"
+log "Next: task up   # apply platform Terraform (Kubernetes auth backend)"

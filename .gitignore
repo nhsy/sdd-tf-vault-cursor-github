@@ -32,11 +32,8 @@ requests/**/04-validation/report.md.tmp
 requests/**/04-validation/plan.out
 requests/**/04-validation/plan.out.tfplan
 
-# Bootstrap output
-.platform-state
-.vault-port-forward.log
-
-# Terraform local state
+# Bootstrap output (under .tmp/)
+# .tmp/ is gitignored entirely
 .terraform-platform.tfstate
 .terraform-platform.tfstate.backup
 

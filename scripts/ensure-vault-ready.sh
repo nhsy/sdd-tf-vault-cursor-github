@@ -1,29 +1,61 @@
 #!/usr/bin/env bash
-# Ensure Vault port-forward is running (source from Taskfile/scripts).
+# Ensure Vault dev server is reachable (Docker container or CLI process).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE_FILE="${ROOT_DIR}/.platform-state"
+TMP_DIR="${ROOT_DIR}/.tmp"
+STATE_FILE="${TMP_DIR}/platform-state"
+VAULT_DEV_LOG="${TMP_DIR}/vault-dev.log"
+VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
+VAULT_TOKEN="${VAULT_TOKEN:-root}"
+VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
+VAULT_DEV_MODE="${VAULT_DEV_MODE:-docker}"
 
 if [ -f "${STATE_FILE}" ]; then
   # shellcheck disable=SC1090
   source "${STATE_FILE}"
 fi
 
-KIND_CLUSTER_NAME="${KIND_CLUSTER_NAME:-pe-copilot}"
-VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
-VAULT_RELEASE="${VAULT_RELEASE:-vault}"
-VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
-
 if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then
   exit 0
 fi
 
-echo "[vault-ready] Starting port-forward to ${VAULT_ADDR}..."
-nohup kubectl port-forward svc/"${VAULT_RELEASE}" 8200:8200 \
-  -n "${VAULT_NAMESPACE}" \
-  --context "kind-${KIND_CLUSTER_NAME}" \
-  >> "${ROOT_DIR}/.vault-port-forward.log" 2>&1 &
+echo "[vault-ready] Vault unreachable at ${VAULT_ADDR}; attempting restart..."
+
+case "${VAULT_DEV_MODE}" in
+  docker)
+    if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "${VAULT_CONTAINER_NAME}"; then
+      docker start "${VAULT_CONTAINER_NAME}" >/dev/null 2>&1 || true
+    else
+      echo "[vault-ready] ERROR: Vault container '${VAULT_CONTAINER_NAME}' not found. Run 'task up' first." >&2
+      exit 1
+    fi
+    ;;
+  cli)
+    if [ -n "${VAULT_PID:-}" ] && kill -0 "${VAULT_PID}" 2>/dev/null; then
+      echo "[vault-ready] Vault process ${VAULT_PID} running but not responding" >&2
+      exit 1
+    fi
+    mkdir -p "${TMP_DIR}"
+    nohup vault server -dev \
+      -dev-root-token-id="${VAULT_TOKEN}" \
+      -dev-listen-address=127.0.0.1:8200 \
+      >> "${VAULT_DEV_LOG}" 2>&1 &
+    VAULT_PID=$!
+    disown "${VAULT_PID}" 2>/dev/null || true
+    # Update state file with new PID
+    cat > "${STATE_FILE}" <<EOF
+VAULT_DEV_MODE=${VAULT_DEV_MODE}
+VAULT_ADDR=${VAULT_ADDR}
+VAULT_TOKEN=${VAULT_TOKEN}
+VAULT_PID=${VAULT_PID}
+EOF
+    ;;
+  *)
+    echo "[vault-ready] ERROR: Unknown VAULT_DEV_MODE='${VAULT_DEV_MODE}'" >&2
+    exit 1
+    ;;
+esac
 
 for _ in $(seq 1 15); do
   if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then

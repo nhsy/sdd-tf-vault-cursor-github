@@ -1,28 +1,39 @@
 #!/usr/bin/env bash
-# Tear down local Kind cluster and stop port-forward.
+# Tear down local Vault dev server (Docker container or CLI process).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-KIND_CLUSTER_NAME="${KIND_CLUSTER_NAME:-pe-copilot}"
-STATE_FILE="${ROOT_DIR}/.platform-state"
+TMP_DIR="${ROOT_DIR}/.tmp"
+STATE_FILE="${TMP_DIR}/platform-state"
+VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
 
 log() { echo "[teardown] $*"; }
 
+VAULT_DEV_MODE="docker"
 if [ -f "${STATE_FILE}" ]; then
   # shellcheck disable=SC1090
   source "${STATE_FILE}" 2>/dev/null || true
-  if [ -n "${PF_PID:-}" ] && kill -0 "${PF_PID}" 2>/dev/null; then
-    log "Stopping Vault port-forward (pid ${PF_PID})..."
-    kill "${PF_PID}" 2>/dev/null || true
-  fi
-  rm -f "${STATE_FILE}"
 fi
 
-if kind get clusters 2>/dev/null | grep -qx "${KIND_CLUSTER_NAME}"; then
-  log "Deleting Kind cluster '${KIND_CLUSTER_NAME}'..."
-  kind delete cluster --name "${KIND_CLUSTER_NAME}"
-else
-  log "Kind cluster '${KIND_CLUSTER_NAME}' not found; nothing to delete"
-fi
+case "${VAULT_DEV_MODE}" in
+  docker)
+    if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "${VAULT_CONTAINER_NAME:-vault-dev}"; then
+      log "Stopping and removing Vault container '${VAULT_CONTAINER_NAME:-vault-dev}'..."
+      docker stop "${VAULT_CONTAINER_NAME:-vault-dev}" 2>/dev/null || true
+      docker rm "${VAULT_CONTAINER_NAME:-vault-dev}" 2>/dev/null || true
+    else
+      log "Vault container '${VAULT_CONTAINER_NAME:-vault-dev}' not found; nothing to remove"
+    fi
+    ;;
+  cli)
+    if [ -n "${VAULT_PID:-}" ] && kill -0 "${VAULT_PID}" 2>/dev/null; then
+      log "Stopping Vault dev server (pid ${VAULT_PID})..."
+      kill "${VAULT_PID}" 2>/dev/null || true
+    else
+      log "Vault dev server process not running; nothing to stop"
+    fi
+    ;;
+esac
 
+rm -f "${STATE_FILE}"
 log "Teardown complete."

@@ -4,17 +4,14 @@ Everything in this repository runs locally. No cloud resources are provisioned.
 
 ## Prerequisites
 
-| Tool | Minimum version | Install |
-|------|-----------------|---------|
-| Docker | 24+ | [docker.com](https://www.docker.com/) |
-| Kind | 0.22+ | `brew install kind` |
-| kubectl | 1.28+ | `brew install kubectl` |
-| Helm | 3.14+ | `brew install helm` |
-| Terraform | 1.5+ | `brew install terraform` |
-| Go | 1.21+ | `brew install go` |
-| Task | 3.x+ | `brew install go-task` |
-| tflint | 0.50+ | `brew install tflint` (optional) |
-| Vault CLI | 1.15+ | `brew install vault` (optional) |
+| Tool | Minimum version | Install | Required for |
+|------|-----------------|---------|--------------|
+| Docker | 24+ | [docker.com](https://www.docker.com/) | `VAULT_DEV_MODE=docker` (default) |
+| Vault CLI | 1.15+ | `brew install vault` | `VAULT_DEV_MODE=cli` |
+| Terraform | 1.5+ | `brew install terraform` | All modes |
+| Go | 1.21+ | `brew install go` | All modes |
+| Task | 3.x+ | `brew install go-task` | All modes |
+| tflint | 0.50+ | `brew install tflint` | Optional |
 
 ## Environment configuration
 
@@ -25,7 +22,18 @@ cp .env.example .env
 
 Never commit `.env`. Vault credentials for dev mode are documented in bootstrap output (`root` token).
 
+Key variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VAULT_DEV_MODE` | `docker` | `docker` or `cli` |
+| `VAULT_CONTAINER_NAME` | `vault-dev` | Docker container name |
+| `VAULT_ADDR` | `http://127.0.0.1:8200` | Vault API address |
+| `VAULT_TOKEN` | `root` | Dev mode root token |
+
 ## Bootstrap local platform
+
+### Docker mode (default)
 
 ```bash
 task up
@@ -33,16 +41,23 @@ task up
 
 This will:
 
-1. Create a Kind cluster named `pe-copilot`
-2. Install Vault in dev mode via Helm
-3. Port-forward Vault to `http://127.0.0.1:8200`
-4. Create a service account token secret for Kubernetes auth
-5. Apply platform Terraform (Kubernetes auth backend + KV mount)
+1. Start a Vault dev container on port 8200
+2. Apply platform Terraform (enables Kubernetes auth backend)
 
-Verify:
+### CLI mode
 
 ```bash
-kubectl get pods -n vault --context kind-pe-copilot
+VAULT_DEV_MODE=cli task up
+```
+
+This will:
+
+1. Launch `vault server -dev` in the background
+2. Apply platform Terraform (enables Kubernetes auth backend)
+
+Verify (both modes):
+
+```bash
 curl -s http://127.0.0.1:8200/v1/sys/health | jq .
 ```
 
@@ -95,4 +110,4 @@ If Vault is not reachable, run `./scripts/ensure-vault-ready.sh` or `task up` fi
 task down
 ```
 
-This stops the port-forward and deletes the Kind cluster.
+This stops the Vault dev server (Docker container or CLI process).

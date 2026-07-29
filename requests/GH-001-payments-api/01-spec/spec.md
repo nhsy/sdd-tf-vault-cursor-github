@@ -9,7 +9,7 @@
 
 ## Context
 
-The `payments-api` microservice is being deployed to the local Kind cluster for integration testing. The team needs Vault secret paths and a Kubernetes auth role so the application can read configuration and database credentials at runtime.
+The `payments-api` microservice is being deployed to the local Vault dev environment for integration testing. The team needs Vault secret paths and a Kubernetes auth role so the application can read configuration and database credentials at runtime.
 
 ## Requirements
 

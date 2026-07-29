@@ -35,8 +35,14 @@ Reviewers can scope their review to a single phase without reading unrelated art
 ```mermaid
 flowchart TB
   subgraph local [Local Runtime]
-    kind[Kind Cluster]
-    vault[Vault Dev Mode]
+    mode{VAULT_DEV_MODE}
+    docker[Docker vault server -dev]
+    cli[vault server -dev CLI]
+    vault[Vault Dev Mode :8200]
+    mode -->|docker| docker
+    mode -->|cli| cli
+    docker --> vault
+    cli --> vault
   end
 
   subgraph tf [Terraform]
@@ -45,13 +51,12 @@ flowchart TB
     request[requests/GH-xxx/03-terraform]
   end
 
-  kind --> vault
   platform --> vault
   request --> module
   module --> vault
 ```
 
-- **Platform layer** — applied once; configures Kubernetes auth and KV mount
+- **Platform layer** — applied once; enables Kubernetes auth backend (KV mount provided by Vault dev mode)
 - **Module** — reusable `vault-service-onboard` for any service
 - **Request layer** — thin wrapper per GitHub Issue with values from approved spec
 
@@ -67,13 +72,13 @@ Policies are derived from GitHub Issue fields, written into the spec, reviewed i
 
 ## Why local-only
 
-Interview and demo environments cannot depend on cloud accounts or enterprise licences. Kind + Vault dev mode provides sufficient fidelity to demonstrate:
+Interview and demo environments cannot depend on cloud accounts or enterprise licences. Vault dev mode (Docker or CLI) provides sufficient fidelity to demonstrate:
 
 - Terraform plan/apply against a real Vault API
-- Kubernetes auth role binding
+- Kubernetes auth role creation (metadata binding; no live cluster required locally)
 - Full validation pipeline
 
-Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster.
+Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster with full Kubernetes auth backend configuration.
 
 ## Audit trail
 
