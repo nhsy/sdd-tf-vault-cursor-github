@@ -35,8 +35,7 @@ tasks:
     cmds:
       - task: init
       - ./platform/scripts/bootstrap.sh
-      - cd terraform/platform && terraform init -input=false
-      - cd terraform/platform && terraform apply -auto-approve
+      - ./scripts/apply-platform.sh
 
   down:
     desc: Stop Vault dev server (container or CLI process)
@@ -47,13 +46,20 @@ tasks:
     desc: Remove build artifacts, temporary files, and cache
     cmds:
       - rm -rf .tmp/
-      - find . -name ".terraform" -type d -not -path "*/\.*" -exec rm -rf {} + 2>/dev/null || true
-      - find . -name "plan.out*" -type f -delete 2>/dev/null || true
+      - find . -path ./.git -prune -o -name ".terraform" -type d -print -exec rm -rf {} + 2>/dev/null || true
+      - find . -path ./.git -prune -o -name "plan.out*" -type f -print -delete 2>/dev/null || true
+
+  fmt:
+    desc: Apply Terraform formatting fixes
+    cmds:
+      - terraform fmt -recursive terraform/ requests/
 
   lint:
     desc: Run all code quality, formatting, and security checks
     cmds:
-      - terraform fmt -check -recursive terraform/ requests/ || { terraform fmt -recursive terraform/ requests/; echo "terraform fmt applied auto-fixes"; }
+      # Strict check, matching CI. Run 'task fmt' to fix, then re-stage.
+      - terraform fmt -check -recursive terraform/ requests/
+      - tflint --recursive --minimum-failure-severity=error
       - shellcheck scripts/*.sh platform/scripts/*.sh
       - gitleaks detect --source . --no-git
 
@@ -69,12 +75,13 @@ tasks:
       - task: test
 
   test:ci:
-    desc: Full CI verification pipeline (lint + Terratest with SKIP_VAULT_TESTS)
-    env:
-      SKIP_VAULT_TESTS: 'true'
+    desc: Full CI verification pipeline (lint + platform bootstrap + Terratest)
     cmds:
       - task: lint
-      - cd tests && go mod tidy && go test -v -timeout 5m ./...
+      # Mirrors the CI 'test' job: assertions run against a real Vault rather
+      # than skipping, which is what makes the PKI checks meaningful.
+      - task: up
+      - task: test:local
 
   test:local:
     desc: Run Terratest against local Vault (requires task up first)

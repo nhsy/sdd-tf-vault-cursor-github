@@ -79,11 +79,17 @@ This becomes `requests/GH-002-auth-api/` after the `github-issue-to-spec` skill 
 
 ## GitHub Actions CI
 
-The workflow at `.github/workflows/validate.yml` runs on every PR touching `terraform/`, `requests/`, `tests/`, or `scripts/`:
+The workflow at `.github/workflows/validate.yml` runs on every PR touching `terraform/`, `requests/`, `tests/`, `scripts/`, or `platform/`:
 
-- Terraform fmt and validate on all layers
-- Terratest with `SKIP_VAULT_TESTS=true`
-- Phase order check on the golden example (`GH-001-pki-role-helloworld`)
+| Job | Checks |
+|-----|--------|
+| `lint` | `terraform fmt -check`, `tflint`, `shellcheck`, `gitleaks` |
+| `terraform-validate` | `terraform validate` on every layer, module, example, and request |
+| `test` | Starts Vault dev mode, applies the platform layer, runs Terratest against it |
+| `phase-order` | Phase order gates for every request directory |
+
+The `test` job runs against a real Vault rather than skipping, so the PKI
+least-privilege assertions actually execute.
 
 ## Example issues for demos
 

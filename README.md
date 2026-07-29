@@ -100,7 +100,8 @@ See [docs/setup.md](docs/setup.md) for full setup including MCP configuration, a
 | `task up` | Start Vault dev server and apply platform Terraform |
 | `task down` | Stop Vault dev server and remove `.tmp/` |
 | `task clean` | Remove `.tmp/` and Terraform cache |
-| `task lint` | Format, shellcheck, and gitleaks |
+| `task fmt` | Apply `terraform fmt` fixes |
+| `task lint` | Strict fmt check, tflint, shellcheck, and gitleaks |
 | `task test:local` | Terratest against local Vault |
 | `task validate REQUEST=<id>` | fmt, validate, and plan for a request |
 | `task check-phase REQUEST=<id>` | Verify phase order gates |

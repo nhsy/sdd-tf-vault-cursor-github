@@ -6,27 +6,33 @@ locals {
   secret_base = "${var.kv_mount_path}/data/teams/${var.team}/${var.service_name}"
   secret_meta = "${var.kv_mount_path}/metadata/teams/${var.team}/${var.service_name}"
 
-  policy_document = <<-EOT
-path "${local.secret_base}/*" {
-  capabilities = ["read", "list"]
-}
+  # PKI-only requests pass secret_paths = [], so the KV stanzas are omitted
+  # rather than pre-authorising paths the request never asked for.
+  kv_policy = length(var.secret_paths) == 0 ? "" : <<-EOT
+    path "${local.secret_base}/*" {
+      capabilities = ["read", "list"]
+    }
 
-path "${local.secret_meta}/*" {
-  capabilities = ["read", "list"]
-}
+    path "${local.secret_meta}/*" {
+      capabilities = ["read", "list"]
+    }
 
-path "${local.secret_meta}/" {
-  capabilities = ["list"]
-}
+    path "${local.secret_meta}/" {
+      capabilities = ["list"]
+    }
+  EOT
 
-path "${var.pki_mount_path}/issue/${local.role_name}" {
-  capabilities = ["create", "update"]
-}
+  pki_policy = <<-EOT
+    path "${var.pki_mount_path}/issue/${local.role_name}" {
+      capabilities = ["create", "update"]
+    }
 
-path "${var.pki_mount_path}/sign/${local.role_name}" {
-  capabilities = ["create", "update"]
-}
-EOT
+    path "${var.pki_mount_path}/sign/${local.role_name}" {
+      capabilities = ["create", "update"]
+    }
+  EOT
+
+  policy_document = join("\n\n", compact([trimspace(local.kv_policy), trimspace(local.pki_policy)]))
 }
 
 resource "vault_policy" "service" {
@@ -42,10 +48,19 @@ module "pki_role" {
   allowed_domains    = var.allowed_domains
   allow_bare_domains = var.allow_bare_domains
   allow_subdomains   = var.allow_subdomains
-  ttl                = var.cert_ttl
-  max_ttl            = var.cert_max_ttl
-  key_type           = var.key_type
-  key_bits           = var.key_bits
+
+  allow_localhost             = var.allow_localhost
+  allow_ip_sans               = var.allow_ip_sans
+  allow_wildcard_certificates = var.allow_wildcard_certificates
+  server_flag                 = var.server_flag
+  client_flag                 = var.client_flag
+
+  ttl            = var.cert_ttl
+  max_ttl        = var.cert_max_ttl
+  key_type       = var.key_type
+  key_bits       = var.key_bits
+  generate_lease = var.generate_lease
+  no_store       = var.no_store
 }
 
 # Scaffold empty secrets so paths exist and appear in plan output.

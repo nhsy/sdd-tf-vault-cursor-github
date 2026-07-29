@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP_DIR="${ROOT_DIR}/.tmp"
 STATE_FILE="${TMP_DIR}/platform-state"
+PLATFORM_STATE="${ROOT_DIR}/.terraform-platform.tfstate"
 VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
 
 log() { echo "[teardown] $*"; }
@@ -33,7 +34,20 @@ case "${VAULT_DEV_MODE}" in
       log "Vault dev server process not running; nothing to stop"
     fi
     ;;
+  *)
+    log "WARNING: unknown VAULT_DEV_MODE='${VAULT_DEV_MODE}'; no Vault process was stopped."
+    log "WARNING: stop it manually before removing local state."
+    exit 1
+    ;;
 esac
+
+# Dev mode keeps everything in memory, so removing the server discards the PKI
+# mounts the platform state describes. Leaving the state behind would make the
+# next 'task up' plan against resources that no longer exist.
+if [ -f "${PLATFORM_STATE}" ]; then
+  log "Removing stale platform Terraform state (Vault dev data is gone)..."
+  rm -f "${PLATFORM_STATE}" "${PLATFORM_STATE}.backup"
+fi
 
 rm -rf "${TMP_DIR}"
 log "Teardown complete."

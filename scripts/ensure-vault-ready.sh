@@ -44,14 +44,18 @@ case "${VAULT_DEV_MODE}" in
       >> "${VAULT_DEV_LOG}" 2>&1 &
     VAULT_PID=$!
     disown "${VAULT_PID}" 2>/dev/null || true
-    # Update state file with new PID
-    cat > "${STATE_FILE}" <<EOF
+    # Update state file with new PID. It holds the root token, so 0600.
+    rm -f "${STATE_FILE}"
+    (
+      umask 077
+      cat > "${STATE_FILE}" <<EOF
 VAULT_DEV_MODE=${VAULT_DEV_MODE}
 VAULT_ADDR=${VAULT_ADDR}
 VAULT_DEV_ROOT_TOKEN_ID=${VAULT_DEV_ROOT_TOKEN_ID}
 VAULT_TOKEN=${VAULT_TOKEN}
 VAULT_PID=${VAULT_PID}
 EOF
+    )
     ;;
   *)
     echo "[vault-ready] ERROR: Unknown VAULT_DEV_MODE='${VAULT_DEV_MODE}'" >&2

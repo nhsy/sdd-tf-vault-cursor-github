@@ -30,6 +30,36 @@ variable "allow_subdomains" {
   default     = false
 }
 
+variable "allow_localhost" {
+  type        = bool
+  description = "Whether certificates may be issued for localhost/localdomain (Vault defaults this to true)"
+  default     = false
+}
+
+variable "allow_ip_sans" {
+  type        = bool
+  description = "Whether requesters may include IP Subject Alternative Names (Vault defaults this to true)"
+  default     = false
+}
+
+variable "allow_wildcard_certificates" {
+  type        = bool
+  description = "Whether wildcard certificates may be issued (Vault defaults this to true)"
+  default     = false
+}
+
+variable "server_flag" {
+  type        = bool
+  description = "Whether issued certificates are valid for server authentication"
+  default     = true
+}
+
+variable "client_flag" {
+  type        = bool
+  description = "Whether issued certificates are valid for client authentication (Vault defaults this to true)"
+  default     = false
+}
+
 variable "pki_mount_path" {
   type        = string
   description = "Mount path of the intermediate PKI secrets engine"
@@ -64,4 +94,16 @@ variable "key_bits" {
   type        = number
   description = "Key bits for issued certificates (e.g. 256 for EC)"
   default     = 256
+}
+
+variable "generate_lease" {
+  type        = bool
+  description = "Whether Vault generates a lease for issued certificates"
+  default     = false
+}
+
+variable "no_store" {
+  type        = bool
+  description = "Whether to skip storing issued certificates in the Vault storage backend"
+  default     = false
 }

@@ -7,65 +7,122 @@ on:
       - 'requests/**'
       - 'tests/**'
       - 'scripts/**'
+      - 'platform/**'
+      - '.github/workflows/validate.yml'
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TERRAFORM_VERSION: 1.9.0
+  GO_VERSION: '1.21'
+  GITLEAKS_VERSION: 8.30.0
+
 jobs:
-  terraform-fmt-validate:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.0
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
 
       - name: Terraform fmt check
         run: |
           terraform fmt -check -recursive terraform/
           terraform fmt -check -recursive requests/
 
-      - name: Validate platform Terraform
-        run: |
-          cd terraform/platform
-          terraform init -backend=false
-          terraform validate
+      - uses: terraform-linters/setup-tflint@v4
 
-      - name: Validate vault-service-onboard module
-        run: |
-          cd terraform/modules/vault-service-onboard/examples/minimal
-          terraform init -backend=false
-          terraform validate
+      - name: tflint
+        run: tflint --recursive --minimum-failure-severity=error
 
-      - name: Validate golden request
-        run: |
-          cd requests/GH-001-pki-role-helloworld/03-terraform
-          terraform init -backend=false
-          terraform validate
+      - name: shellcheck
+        run: shellcheck scripts/*.sh platform/scripts/*.sh
 
-  go-test:
+      - name: gitleaks
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --no-git --redact
+
+  terraform-validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Validate all Terraform layers
+        run: |
+          for dir in \
+            terraform/platform \
+            terraform/modules/pki-role \
+            terraform/modules/vault-service-onboard \
+            terraform/modules/vault-service-onboard/examples/minimal \
+            requests/GH-001-pki-role-helloworld/03-terraform \
+            requests/_template/03-terraform; do
+            echo "::group::terraform validate ${dir}"
+            terraform -chdir="${dir}" init -backend=false -input=false
+            terraform -chdir="${dir}" validate
+            echo "::endgroup::"
+          done
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.21'
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: tests/go.sum
 
-      - name: Run Terratest (skip without Vault)
-        env:
-          SKIP_VAULT_TESTS: 'true'
+      # Terratest asserts against a live Vault. Running the real platform layer
+      # here is what makes the PKI least-privilege assertions meaningful.
+      - name: Start Vault dev server and apply platform layer
+        run: |
+          chmod +x platform/scripts/*.sh scripts/*.sh
+          ./platform/scripts/bootstrap.sh
+          ./scripts/apply-platform.sh
+
+      - name: Run Terratest
         run: |
           cd tests
-          go mod tidy
-          go test -v -timeout 5m ./...
+          go mod download
+          go test -v -count=1 -timeout 15m ./...
+
+      - name: Tear down Vault dev server
+        if: always()
+        run: ./platform/scripts/teardown.sh
 
   phase-order:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check golden example phase order
+      - name: Check phase order gates for all requests
         run: |
           chmod +x scripts/*.sh
-          ./scripts/check-phase-order.sh GH-001-pki-role-helloworld
+          for dir in requests/*/; do
+            name="$(basename "${dir}")"
+            if [ "${name}" = "_template" ]; then
+              continue
+            fi
+            ./scripts/check-phase-order.sh "${name}"
+          done

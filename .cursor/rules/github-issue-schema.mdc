@@ -18,10 +18,19 @@ Required label: `vault-request` (applied automatically by the issue form)
 | Environment | Issue body `### Environment` | `local` |
 | Allowed domains | Issue body `### Allowed domains` | `auth-api.example.com` |
 | Allow subdomains | Issue body `### Allow subdomains` | `no` |
-| Secret paths | Issue body `### Secret paths` | `config, session-keys` |
 | Acceptance criteria | Issue body `### Acceptance criteria` | free text |
 | Platform lead approver | Issue body `### Platform lead approver` | `platform-lead` |
 | Label | `vault-request` | marks it as an infra request |
+
+## Optional fields
+
+| Field | How provided | Example |
+|-------|-------------|---------|
+| Secret paths | Issue body `### Secret paths` | `config, session-keys` |
+
+Leave **Secret paths** blank for a PKI-only request (as in `GH-001-pki-role-helloworld`).
+An empty value maps to `secret_paths = []`, which scaffolds no KV paths and omits
+the KV stanzas from the generated policy.
 
 ## Request directory naming
 
@@ -31,7 +40,8 @@ Examples: `requests/GH-001-pki-role-helloworld/`, `requests/GH-002-auth-api/`
 
 ## Rejection criteria
 
-Reject issues missing service name, team, allowed domains, allow subdomains, or secret paths.
+Reject issues missing service name, team, allowed domains, or allow subdomains.
+Secret paths may be empty — that is a valid PKI-only request, not an incomplete one.
 Ask requester to complete the issue form before writing a spec.
 
 ## Workflow statuses

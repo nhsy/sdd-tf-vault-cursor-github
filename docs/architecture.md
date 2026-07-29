@@ -66,8 +66,12 @@ Bootstrap and teardown are handled by `platform/scripts/` and orchestrated via `
 
 | Mode | How Vault starts |
 |------|------------------|
-| `docker` (default) | `hashicorp/vault:latest server -dev` container on port 8200 |
-| `cli` | `vault server -dev -dev-root-token-id=${VAULT_DEV_ROOT_TOKEN_ID}` |
+| `docker` (default) | `${VAULT_IMAGE} server -dev` container, published on `127.0.0.1:8200` only |
+| `cli` | `vault server -dev -dev-root-token-id=${VAULT_DEV_ROOT_TOKEN_ID}` bound to `127.0.0.1:8200` |
+
+The image tag is pinned (`VAULT_IMAGE`, default `hashicorp/vault:1.20.4`) for
+reproducibility, and the port is published on loopback only: dev mode runs
+unsealed with a well-known root token and must not be reachable from other hosts.
 
 Runtime state is written under `.tmp/` (gitignored):
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate Terraform for a request: fmt, validate, tflint, plan.
+# Validate Terraform for a request: phase order, fmt, validate, tflint, plan.
 set -euo pipefail
 
 REQUEST="${1:?Usage: validate-request.sh <request-id>}"
@@ -29,26 +29,35 @@ if [ -f "${ROOT_DIR}/.tmp/platform-state" ]; then
   VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID:-root}}"
 fi
 
-# Run phase order check
-"${ROOT_DIR}/scripts/check-phase-order.sh" "${REQUEST}" || true
+# Gates 01-04 only: enforcing 05-07 here would block re-validating a request
+# whose previous verdict was FAIL.
+log "Checking phase order..."
+if "${ROOT_DIR}/scripts/check-phase-order.sh" "${REQUEST}" 04; then
+  PHASE_RESULT="PASS"
+else
+  die "Phase order check failed for ${REQUEST}; fix the phase gates before validating"
+fi
 
 FMT_RESULT="SKIP"
 VALIDATE_RESULT="SKIP"
 TFLINT_RESULT="SKIP"
 PLAN_RESULT="SKIP"
 PLAN_SUMMARY=""
+FMT_NOTES=""
 VERDICT="FAIL"
 
 cd "${TF_DIR}"
 
+# Report formatting honestly and never rewrite the request during validation:
+# a silent fix here would leave already-staged files unformatted and fail CI.
 log "Running terraform fmt -check..."
-if terraform fmt -check -recursive . 2>/dev/null; then
+FMT_OUTPUT="$(terraform fmt -check -recursive -list=true . 2>&1)" && FMT_STATUS=0 || FMT_STATUS=$?
+if [ "${FMT_STATUS}" -eq 0 ]; then
   FMT_RESULT="PASS"
 else
   FMT_RESULT="FAIL"
-  log "Running terraform fmt to fix formatting..."
-  terraform fmt -recursive .
-  FMT_RESULT="PASS (auto-fixed)"
+  FMT_NOTES="Unformatted: $(echo "${FMT_OUTPUT}" | tr '\n' ' ' | sed 's/[[:space:]]*$//'). Run \`task fmt\`."
+  log "Unformatted files: ${FMT_OUTPUT}"
 fi
 
 log "Running terraform init..."
@@ -74,22 +83,34 @@ fi
 
 if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then
   log "Running terraform plan against ${VAULT_ADDR}..."
-  # Dev mode only: token is exported to subprocess env. In production use
-  # a secrets manager or CI secret injection instead of env var export.
+  # The request provider block reads var.vault_addr/var.vault_token, and an
+  # explicit provider argument beats the VAULT_ADDR/VAULT_TOKEN env defaults,
+  # so the values must be passed as TF_VAR_* to take effect.
+  # Dev mode only: in production inject credentials from a secrets manager.
+  export TF_VAR_vault_addr="${VAULT_ADDR}"
+  export TF_VAR_vault_token="${VAULT_TOKEN}"
   export VAULT_ADDR VAULT_TOKEN
   if terraform plan -input=false -no-color -out="${TMP_PLAN}.tfplan" > "${TMP_PLAN}" 2>&1; then
     PLAN_RESULT="PASS"
-    PLAN_SUMMARY="$(tail -20 "${TMP_PLAN}")"
+    # Keep the committed excerpt to the resource/output totals. The full plan
+    # stays in the gitignored plan.out, and the trailer is dropped because it
+    # embeds absolute local paths.
+    PLAN_SUMMARY="$(awk '
+      /^Plan:/ { keep = 1 }
+      keep && (/^─/ || /^Saved the plan to:/) { exit }
+      keep' "${TMP_PLAN}" | head -30)"
   else
     PLAN_RESULT="FAIL"
-    PLAN_SUMMARY="$(cat "${TMP_PLAN}")"
+    PLAN_SUMMARY="$(tail -30 "${TMP_PLAN}")"
   fi
+  # Keep the plan text from breaking out of the fenced block below.
+  PLAN_SUMMARY="${PLAN_SUMMARY//\`\`\`/---}"
 else
   PLAN_RESULT="SKIP (Vault unreachable at ${VAULT_ADDR})"
   PLAN_SUMMARY="Run 'task up' to enable plan validation."
 fi
 
-if [[ "${FMT_RESULT}" == PASS* ]] && [[ "${VALIDATE_RESULT}" == "PASS" ]] \
+if [[ "${FMT_RESULT}" == "PASS" ]] && [[ "${VALIDATE_RESULT}" == "PASS" ]] \
    && [[ "${TFLINT_RESULT}" != "FAIL" ]]; then
   if [[ "${PLAN_RESULT}" == "PASS" ]]; then
     VERDICT="PASS"
@@ -114,7 +135,8 @@ cat > "${REPORT}" <<EOF
 
 | Check | Result | Notes |
 |-------|--------|-------|
-| \`terraform fmt -check\` | ${FMT_RESULT} | |
+| \`check-phase-order.sh\` | ${PHASE_RESULT} | Gates 01-04 |
+| \`terraform fmt -check\` | ${FMT_RESULT} | ${FMT_NOTES} |
 | \`terraform validate\` | ${VALIDATE_RESULT} | |
 | \`tflint\` | ${TFLINT_RESULT} | |
 | \`terraform plan\` | ${PLAN_RESULT} | Vault: ${VAULT_ADDR} |

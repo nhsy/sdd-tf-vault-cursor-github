@@ -9,7 +9,8 @@ body:
     attributes:
       value: |
         Use this form to request Vault secret paths and a PKI certificate issuance role for your service.
-        All fields are required. Incomplete requests will be returned to the requester.
+        Every field except **Secret paths** is required — leave that blank for a PKI-only request.
+        Incomplete requests will be returned to the requester.
 
   - type: input
     id: service_name
@@ -66,10 +67,12 @@ body:
     id: secret_paths
     attributes:
       label: Secret paths
-      description: Comma-separated path suffixes under `secret/teams/<team>/<service>/` (e.g. config, session-keys)
+      description: >-
+        Comma-separated path suffixes under `secret/teams/<team>/<service>/` (e.g. config, session-keys).
+        Leave blank for a PKI-only request — no KV paths will be scaffolded and the policy will not grant KV access.
       placeholder: "config, session-keys"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: acceptance_criteria

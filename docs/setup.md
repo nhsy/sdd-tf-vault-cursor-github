@@ -28,9 +28,21 @@ Key variables:
 |----------|---------|-------------|
 | `VAULT_DEV_MODE` | `docker` | `docker` or `cli` |
 | `VAULT_CONTAINER_NAME` | `vault-dev` | Docker container name |
+| `VAULT_IMAGE` | `hashicorp/vault:1.20.4` | Pinned dev-mode image (docker mode) |
+| `VAULT_PUBLISH_ADDR` | `127.0.0.1` | Host interface the container port is published on |
 | `VAULT_ADDR` | `http://127.0.0.1:8200` | Vault API address |
 | `VAULT_DEV_ROOT_TOKEN_ID` | `root` | Dev mode root token (Docker env and CLI `-dev-root-token-id`) |
 | `VAULT_TOKEN` | `root` | Token for Terraform/API clients; must match `VAULT_DEV_ROOT_TOKEN_ID` |
+
+`VAULT_PUBLISH_ADDR` defaults to loopback deliberately. Dev mode runs unsealed with
+a well-known root token, so widening it exposes an unauthenticated-by-default Vault
+to your network.
+
+Terraform reads the dev credentials from `TF_VAR_vault_addr` / `TF_VAR_vault_token`,
+which `scripts/apply-platform.sh` and `scripts/validate-request.sh` set from
+`.tmp/platform-state`. Exporting only `VAULT_TOKEN` has no effect, because the
+provider blocks set `token` explicitly and an explicit argument beats the
+`VAULT_TOKEN` environment default.
 
 ## Bootstrap local platform
 
@@ -68,7 +80,18 @@ curl -s http://127.0.0.1:8200/v1/sys/health | jq .
 task test:local
 ```
 
-Terratest applies the `vault-service-onboard` module against local Vault and verifies policy and PKI role creation.
+Terratest applies the `vault-service-onboard` module against local Vault and verifies:
+
+- the policy grants only the team's KV paths and the service's PKI issue/sign paths
+- the PKI role pins `allow_localhost`, `allow_ip_sans`, `allow_wildcard_certificates`
+  and `client_flag` to `false`
+- a token holding only the service policy can issue for the allowed domain and is
+  rejected for `localhost`, wildcards, IP SANs, subdomains, and unrelated domains
+- a PKI-only request (`secret_paths = []`) produces no KV stanzas at all
+
+Each run is copied into `.tmp/terratest/` so concurrent runs never share Terraform state.
+Tests skip with an actionable message if Vault is unreachable or the platform layer
+has not been applied.
 
 ## MCP configuration (Cursor)
 
@@ -111,4 +134,7 @@ If Vault is not reachable, run `./scripts/ensure-vault-ready.sh` or `task up` fi
 task down
 ```
 
-This stops the Vault dev server (Docker container or CLI process).
+This stops the Vault dev server (Docker container or CLI process), removes `.tmp/`,
+and deletes `.terraform-platform.tfstate`. Dev mode keeps everything in memory, so
+the PKI mounts described by that state no longer exist once the server stops —
+leaving it behind would make the next `task up` plan against phantom resources.

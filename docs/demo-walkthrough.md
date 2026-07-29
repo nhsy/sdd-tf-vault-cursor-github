@@ -119,15 +119,30 @@ Requires Vault running (`task up`). The validate script calls `ensure-vault-read
 After `task up`, apply the golden example and issue a certificate:
 
 ```bash
+# Credentials come from the bootstrap state file; the request provider block
+# reads TF_VAR_vault_token, so exporting VAULT_TOKEN alone is not enough.
+set -a && . .tmp/platform-state && set +a
+export TF_VAR_vault_addr="$VAULT_ADDR" TF_VAR_vault_token="$VAULT_TOKEN"
+
 cd requests/GH-001-pki-role-helloworld/03-terraform
 terraform apply -auto-approve
-export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=root
+
 vault read pki-int/roles/platform-pki-role-helloworld
 vault write pki-int/issue/platform-pki-role-helloworld \
   common_name=helloworld.example.com ttl=1h
 ```
 
-A CN outside `allowed_domains` (for example `evil.example.com`) fails — the domain constraint is the product.
+These all fail, which is the point — the role is narrower than Vault's defaults:
+
+```bash
+vault write pki-int/issue/platform-pki-role-helloworld common_name=evil.example.com
+vault write pki-int/issue/platform-pki-role-helloworld common_name=localhost
+vault write pki-int/issue/platform-pki-role-helloworld common_name='*.helloworld.example.com'
+```
+
+Vault defaults `allow_localhost`, `allow_ip_sans` and `allow_wildcard_certificates`
+to `true`; the `pki-role` module pins them to `false` so the issued scope matches
+the approved spec. `tests/vault_service_onboard_test.go` asserts each rejection.
 
 See also [terraform/modules/pki-role/README.md](../terraform/modules/pki-role/README.md).
 
