@@ -9,7 +9,7 @@
 
 ## Context
 
-<!-- Why is this request needed? Link to service documentation or architecture decision. -->
+<!-- Why is this request needed? Include Environment from the GitHub Issue (local, staging, prod). -->
 
 ## Requirements
 
@@ -29,7 +29,9 @@
 
 ## Verification
 
-How we will confirm this request is fulfilled:
+How we will confirm this request is fulfilled. Merge acceptance criteria from the GitHub Issue with the standard technical checks below:
+
+<!-- Copy ### Acceptance criteria from the issue, then ensure these technical checks are included: -->
 
 - [ ] Vault policy `{team}-{service_name}` exists with read/list on team paths only
 - [ ] Kubernetes auth role bound to `{namespace}/{service_account}`
@@ -42,6 +44,6 @@ How we will confirm this request is fulfilled:
 | Role | Name | Approved | Date |
 |------|------|----------|------|
 | Requester | | ☐ | |
-| Platform lead | | ☐ | |
+| Platform lead | <!-- from issue: Platform lead approver --> | ☐ | |
 
 **Do not proceed to implementation plan until Platform lead approval is recorded.**

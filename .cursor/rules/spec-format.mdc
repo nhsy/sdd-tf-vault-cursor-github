@@ -6,28 +6,44 @@ alwaysApply: false
 
 # Specification Format
 
-Every spec in `requests/*/01-spec/spec.md` must include:
+Every spec in `requests/GH-<issue-number>-<service>/01-spec/spec.md` must include:
 
-1. **Header table** — GitHub Issue number, status, author, date
-2. **Context** — why the request exists
-3. **Requirements table** — numbered requirements mapped to Issue fields
-4. **Non-goals** — explicit scope boundaries
-5. **Verification** — checklist of acceptance criteria
+1. **Header table** — GitHub Issue (`GH-<issue-number>`), status, author, date
+2. **Context** — why the request exists; include **Environment** from the issue (e.g. local, staging, prod)
+3. **Requirements table** — numbered requirements R1–R5 mapped to Issue fields
+4. **Non-goals** — explicit scope boundaries; reflect environment constraints where relevant
+5. **Verification** — merged checklist (see below)
 6. **Sign-off table** — requester and platform lead approval
+
+For GitHub Issue intake validation (required fields, labels, rejection criteria), see `github-issue-schema` rule.
 
 ## Required GitHub Issue field mapping
 
-| Issue field | Requirement |
-|-------------|-------------|
+| Issue field | Spec destination |
+|-------------|------------------|
 | Service name | R1 |
 | Team | R2 |
-| K8s namespace | R3 |
-| K8s service account | R4 |
+| Kubernetes namespace | R3 |
+| Kubernetes service account | R4 |
 | Secret paths | R5 |
+| Environment | Context and Non-goals (not a separate requirement) |
+| Acceptance criteria | Verification checklist (requester-facing items) |
+| Platform lead approver | Sign-off table, Platform lead row |
+
+## Verification checklist
+
+Combine two sources:
+
+1. **From the issue** — copy acceptance criteria from `### Acceptance criteria` verbatim or as checkboxes
+2. **Standard technical checks** — always include:
+   - Vault policy `{team}-{service_name}` with read/list on team paths only
+   - Kubernetes auth role bound to `{namespace}/{service_account}`
+   - KV paths scaffolded under `secret/teams/{team}/{service_name}/`
+   - `terraform plan` shows only expected resources
 
 ## Status values
 
 - `Draft` — being written, not ready for review
 - `Approved` — sign-off complete, ready for plan phase
 
-Reject incomplete issues missing any required field.
+Do not proceed to the plan phase until Platform lead sign-off is recorded.
