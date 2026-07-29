@@ -1,11 +1,11 @@
 variable "service_name" {
   type        = string
-  description = "Name of the service being onboarded (e.g. payments-api)"
+  description = "Name of the service being onboarded (e.g. pki-role-helloworld)"
 }
 
 variable "team" {
   type        = string
-  description = "Team owning the service (e.g. payments)"
+  description = "Team owning the service (e.g. platform)"
 }
 
 variable "secret_paths" {

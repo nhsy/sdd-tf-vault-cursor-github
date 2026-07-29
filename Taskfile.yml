@@ -96,7 +96,7 @@ tasks:
       - cd terraform/modules/vault-service-onboard/examples/minimal && terraform init -backend=false -input=false
 
   validate:
-    desc: "Validate a request (fmt, validate, plan). Usage: task validate REQUEST=GH-42-payments-api"
+    desc: "Validate a request (fmt, validate, plan). Usage: task validate REQUEST=GH-002-auth-api"
     cmds:
       - ./scripts/ensure-vault-ready.sh || true
       - ./scripts/validate-request.sh {{.REQUEST}}
@@ -107,7 +107,7 @@ tasks:
       - ./scripts/validate-all.sh
 
   check-phase:
-    desc: "Check phase order gates for a request. Usage: task check-phase REQUEST=GH-42-payments-api"
+    desc: "Check phase order gates for a request. Usage: task check-phase REQUEST=GH-002-auth-api"
     cmds:
       - ./scripts/check-phase-order.sh {{.REQUEST}}
 

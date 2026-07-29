@@ -11,7 +11,7 @@ Create a PR for the request and record metadata in `06-pr/metadata.json`.
 ## Prerequisites
 
 - Bugbot verdict PASS in `05-review/bugbot.md`
-- Changes on branch `gh/<issue-number>-<service>` (e.g. `gh/42-payments-api`)
+- Changes on branch `gh/<issue-number>-<service>` (e.g. `gh/2-auth-api`); request id uses zero-padded `GH-<NNN>` (e.g. `GH-002-auth-api`)
 
 ## Steps
 
@@ -29,14 +29,14 @@ requests/<id>/05-review/
 3. **Create PR** via GitHub MCP with title:
 
 ```
-[GH-<issue>] Vault onboard <service-name>
+[GH-<NNN>] Vault onboard <service-name>
 ```
 
 4. PR body template:
 
 ```markdown
 ## Summary
-Vault service onboarding for `<service-name>` per approved spec GH-<issue>.
+Vault service onboarding for `<service-name>` per approved spec GH-<NNN>.
 
 GitHub Issue: #<issue-number> (closed in phase 7 after merge via `github-issue-update` skill)
 
@@ -56,9 +56,9 @@ GitHub Issue: #<issue-number> (closed in phase 7 after merge via `github-issue-u
 
 ```json
 {
-  "github_issue": "GH-<issue>",
+  "github_issue": "GH-<NNN>",
   "issue_number": <number>,
-  "branch": "gh/<issue>-<service>",
+  "branch": "gh/<issue-number>-<service>",
   "pr_url": "<url from GitHub MCP>",
   "commit_sha": "<sha>",
   "created_at": "<iso8601>"

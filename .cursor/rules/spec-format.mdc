@@ -6,9 +6,9 @@ alwaysApply: false
 
 # Specification Format
 
-Every spec in `requests/GH-<issue-number>-<service>/01-spec/spec.md` must include:
+Every spec in `requests/GH-<NNN>-<service>/01-spec/spec.md` must include (issue number zero-padded to three digits: Issue #1 → `GH-001`, Issue #2 → `GH-002`):
 
-1. **Header table** — GitHub Issue (`GH-<issue-number>`), status, author, date
+1. **Header table** — GitHub Issue (`GH-<NNN>`), status, author, date
 2. **Context** — why the request exists; include **Environment** from the issue (e.g. local, staging, prod)
 3. **Requirements table** — numbered requirements R1–R5 mapped to Issue fields
 4. **Non-goals** — explicit scope boundaries; reflect environment constraints where relevant
@@ -38,7 +38,7 @@ Combine two sources:
 2. **Standard technical checks** — always include:
    - Vault policy `{team}-{service_name}` with read/list on team paths and PKI issue/sign on the service role
    - PKI role `{team}-{service_name}` with `allowed_domains` from the issue
-   - KV paths scaffolded under `secret/teams/{team}/{service_name}/`
+   - KV paths scaffolded under `secret/teams/{team}/{service_name}/` (omit when `secret_paths` is empty)
    - `terraform plan` shows only expected resources
 
 ## Status values

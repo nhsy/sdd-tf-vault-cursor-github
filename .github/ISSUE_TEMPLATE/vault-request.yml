@@ -15,8 +15,8 @@ body:
     id: service_name
     attributes:
       label: Service name
-      description: Kebab-case identifier for the service (e.g. payments-api)
-      placeholder: payments-api
+      description: Kebab-case identifier for the service (e.g. auth-api)
+      placeholder: auth-api
     validations:
       required: true
 
@@ -24,8 +24,8 @@ body:
     id: team
     attributes:
       label: Team
-      description: Lowercase team name that owns this service (e.g. payments)
-      placeholder: payments
+      description: Lowercase team name that owns this service (e.g. identity)
+      placeholder: identity
     validations:
       required: true
 
@@ -45,8 +45,8 @@ body:
     id: allowed_domains
     attributes:
       label: Allowed domains
-      description: Comma-separated domains for which the service may request TLS certificates (e.g. payments-api.example.com)
-      placeholder: "payments-api.example.com"
+      description: Comma-separated domains for which the service may request TLS certificates (e.g. auth-api.example.com)
+      placeholder: "auth-api.example.com"
     validations:
       required: true
 
@@ -66,8 +66,8 @@ body:
     id: secret_paths
     attributes:
       label: Secret paths
-      description: Comma-separated path suffixes under `secret/teams/<team>/<service>/` (e.g. config, db)
-      placeholder: "config, db"
+      description: Comma-separated path suffixes under `secret/teams/<team>/<service>/` (e.g. config, session-keys)
+      placeholder: "config, session-keys"
     validations:
       required: true
 

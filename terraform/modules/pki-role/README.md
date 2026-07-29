@@ -11,8 +11,8 @@ module "server" {
   source = "../../terraform/modules/pki-role"
 
   backend            = "pki-int"
-  name               = "payments-payments-api"
-  allowed_domains    = ["payments-api.example.com"]
+  name               = "platform-pki-role-helloworld"
+  allowed_domains    = ["helloworld.example.com"]
   allow_bare_domains = true
   allow_subdomains   = false
 }

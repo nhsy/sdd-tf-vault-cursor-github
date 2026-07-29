@@ -10,7 +10,7 @@ This repository demonstrates a **specification-driven workflow** that converts a
 GitHub Issue → Specification → Implementation Plan → Terraform → Validation → Review → GitHub PR → Issue Close
 ```
 
-Each phase lives in its own directory under `requests/GH-<issue-number>-<service>/`, so reviewers can approve specs without reading Terraform, and platform engineers can audit validation evidence without leaving GitHub.
+Each phase lives in its own directory under `requests/GH-<NNN>-<service>/` (issue number zero-padded to three digits), so reviewers can approve specs without reading Terraform, and platform engineers can audit validation evidence without leaving GitHub.
 
 ## What this delivers
 
@@ -123,7 +123,7 @@ tests/             Terratest integration tests
 | GitHub Issue | Request directory |
 |-------------|------------------|
 | Issue #1 for pki-role-helloworld | `requests/GH-001-pki-role-helloworld/` |
-| Issue #42 for auth-api | `requests/GH-42-auth-api/` |
+| Issue #2 for auth-api | `requests/GH-002-auth-api/` |
 
 ## Cursor integrations
 

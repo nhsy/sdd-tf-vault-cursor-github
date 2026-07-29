@@ -26,7 +26,7 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 
 > Use the github-issue-to-spec skill to read GitHub Issue #2 and create the specification.
 
-**Show:** `requests/GH-2-*/01-spec/spec.md` — R3/R4 (`allowed_domains`, `allow_subdomains`) and verification for PKI role `{team}-{service}`.
+**Show:** `requests/GH-002-*/01-spec/spec.md` — R3/R4 (`allowed_domains`, `allow_subdomains`) and verification for PKI role `{team}-{service}`.
 
 **Say:** "Allowed domains are requirements, not suggestions — they become the PKI role."
 
@@ -38,7 +38,7 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 
 **Prompt:**
 
-> Use the spec-to-plan skill for GH-2.
+> Use the spec-to-plan skill for GH-002.
 
 **Show:** Input mapping for `allowed_domains` / `pki_mount_path` and resource `vault_pki_secret_backend_role`.
 
@@ -52,7 +52,7 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 
 **Prompt:**
 
-> Use the plan-to-terraform skill for GH-2.
+> Use the plan-to-terraform skill for GH-002.
 
 **Show:** Thin `main.tf` calling `vault-service-onboard` with `allowed_domains`, `allow_bare_domains`, `pki_mount_path = "pki-int"`. Role name = `{team}-{service_name}`.
 
@@ -64,10 +64,10 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 
 **Prompt:**
 
-> Use the validate-infra skill for GH-2.
+> Use the validate-infra skill for GH-002.
 
 ```bash
-task validate REQUEST=GH-2-<service>
+task validate REQUEST=GH-002-<service>
 ```
 
 Requires Vault running (`task up`). The validate script calls `ensure-vault-ready.sh` to restart the dev server if needed.
@@ -82,7 +82,7 @@ Requires Vault running (`task up`). The validate script calls `ensure-vault-read
 
 **Prompt:**
 
-> Use the bugbot-review skill for GH-2.
+> Use the bugbot-review skill for GH-002.
 
 **Show:** `05-review/bugbot.md` — look for over-broad domains or policy issue/sign scope.
 
@@ -94,7 +94,7 @@ Requires Vault running (`task up`). The validate script calls `ensure-vault-read
 
 **Prompt:**
 
-> Use the open-github-pr skill for GH-2.
+> Use the open-github-pr skill for GH-002.
 
 **Show:** PR with links to spec/plan/validation artifacts. `06-pr/metadata.json`. PR body links to the GitHub Issue; the issue is closed manually in phase 7 (not via `Closes #`).
 
@@ -106,7 +106,7 @@ Requires Vault running (`task up`). The validate script calls `ensure-vault-read
 
 **Prompt:**
 
-> Use the github-issue-update skill for GH-2.
+> Use the github-issue-update skill for GH-002.
 
 **Show:** GitHub Issue comment with PR link and issue path `pki-int/issue/{role}`. `07-issue-close/comment.md`.
 
@@ -137,7 +137,7 @@ See also [terraform/modules/pki-role/README.md](../terraform/modules/pki-role/RE
 
 1. **Domains → role** — Issue `allowed_domains` become `vault_pki_secret_backend_role` with no invention
 2. **Naming** — policy and PKI role are `{team}-{service_name}` (golden: `platform-pki-role-helloworld`)
-3. **Traceability** — GH-2 threads through every directory
+3. **Traceability** — GH-002 threads through every directory
 4. **Evidence** — validation report records `pki_role_name`; Bugbot findings are committed
 5. **Prove it** — `pki-int/issue/{role}` issues TLS for approved CNs only
 

@@ -55,7 +55,7 @@ The form automatically applies the `vault-request` label.
 | Acceptance criteria | Service can issue TLS certs for allowed domains and read config and session-keys |
 | Platform lead approver | `platform-lead` |
 
-This becomes `requests/GH-<issue-number>-auth-api/` after the `github-issue-to-spec` skill runs.
+This becomes `requests/GH-002-auth-api/` after the `github-issue-to-spec` skill runs (issue number zero-padded to three digits).
 
 ## Workflow statuses
 

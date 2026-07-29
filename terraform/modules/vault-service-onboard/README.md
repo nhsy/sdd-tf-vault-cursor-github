@@ -4,18 +4,18 @@ Onboards a service to Vault with least-privilege access:
 
 - **Vault ACL policy** scoped to `secret/teams/{team}/{service_name}/*` and PKI issue/sign on the service role
 - **PKI role** on `pki-int` for TLS certificate issuance to approved domains
-- **KV v2 path scaffolding** for each requested secret path
+- **KV v2 path scaffolding** for each requested secret path (`secret_paths = []` skips scaffolding)
 
 ## Usage
 
 ```hcl
-module "payments_api" {
+module "pki_role_helloworld" {
   source = "../../terraform/modules/vault-service-onboard"
 
-  service_name       = "payments-api"
-  team               = "payments"
-  secret_paths       = ["config", "db"]
-  allowed_domains    = ["payments-api.example.com"]
+  service_name       = "pki-role-helloworld"
+  team               = "platform"
+  secret_paths       = []
+  allowed_domains    = ["helloworld.example.com"]
   allow_bare_domains = true
   allow_subdomains   = false
   pki_mount_path     = "pki-int"
@@ -29,7 +29,7 @@ module "payments_api" {
 |------|-------------|----------|
 | `service_name` | Service identifier | yes |
 | `team` | Owning team | yes |
-| `secret_paths` | Path suffixes to scaffold | yes |
+| `secret_paths` | Path suffixes to scaffold (empty list = PKI-only) | yes |
 | `allowed_domains` | Domains the PKI role may issue for | yes |
 | `allow_bare_domains` | Allow bare domains | no (default: `true`) |
 | `allow_subdomains` | Allow subdomains | no (default: `false`) |
@@ -38,22 +38,22 @@ module "payments_api" {
 
 ## Policy example
 
-For `team=payments`, `service_name=payments-api`:
+For `team=platform`, `service_name=pki-role-helloworld`:
 
 ```hcl
-path "secret/data/teams/payments/payments-api/*" {
+path "secret/data/teams/platform/pki-role-helloworld/*" {
   capabilities = ["read", "list"]
 }
 
-path "secret/metadata/teams/payments/payments-api/*" {
+path "secret/metadata/teams/platform/pki-role-helloworld/*" {
   capabilities = ["read", "list"]
 }
 
-path "pki-int/issue/payments-payments-api" {
+path "pki-int/issue/platform-pki-role-helloworld" {
   capabilities = ["create", "update"]
 }
 
-path "pki-int/sign/payments-payments-api" {
+path "pki-int/sign/platform-pki-role-helloworld" {
   capabilities = ["create", "update"]
 }
 ```

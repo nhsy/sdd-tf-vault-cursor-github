@@ -12,20 +12,22 @@ Required label: `vault-request` (applied automatically by the issue form)
 
 | Field | How provided | Example |
 |-------|-------------|---------|
-| Title | Issue title | `Onboard payments-api to Vault` |
-| Service name | Issue body `### Service name` | `payments-api` |
-| Team | Issue body `### Team` | `payments` |
+| Title | Issue title | `Onboard auth-api to Vault` |
+| Service name | Issue body `### Service name` | `auth-api` |
+| Team | Issue body `### Team` | `identity` |
 | Environment | Issue body `### Environment` | `local` |
-| Allowed domains | Issue body `### Allowed domains` | `payments-api.example.com` |
+| Allowed domains | Issue body `### Allowed domains` | `auth-api.example.com` |
 | Allow subdomains | Issue body `### Allow subdomains` | `no` |
-| Secret paths | Issue body `### Secret paths` | `config, db` |
+| Secret paths | Issue body `### Secret paths` | `config, session-keys` |
 | Acceptance criteria | Issue body `### Acceptance criteria` | free text |
 | Platform lead approver | Issue body `### Platform lead approver` | `platform-lead` |
 | Label | `vault-request` | marks it as an infra request |
 
 ## Request directory naming
 
-`requests/GH-<issue-number>-<service-name>/` — e.g. `requests/GH-42-payments-api/`
+`requests/GH-<NNN>-<service-name>/` — zero-pad the issue number to three digits (Issue #1 → `GH-001`, Issue #2 → `GH-002`).
+
+Examples: `requests/GH-001-pki-role-helloworld/`, `requests/GH-002-auth-api/`
 
 ## Rejection criteria
 

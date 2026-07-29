@@ -18,7 +18,7 @@ The agent is a **copilot**, not an autonomous operator. Each phase produces a co
 ## Phase model
 
 ```
-requests/GH-42-payments-api/
+requests/GH-001-pki-role-helloworld/
 ├── 01-spec/          Business/requirements review
 ├── 02-plan/          Technical design review
 ├── 03-terraform/     Code review (PR)

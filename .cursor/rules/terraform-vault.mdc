@@ -14,7 +14,7 @@ alwaysApply: false
 
 ## Naming
 
-- Policy: `{team}-{service_name}` (e.g. `payments-payments-api`)
+- Policy: `{team}-{service_name}` (e.g. `platform-pki-role-helloworld`)
 - PKI role: same as policy name
 - Secret paths: `teams/{team}/{service_name}/{path}` under KV mount `secret`
 
