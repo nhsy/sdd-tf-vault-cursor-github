@@ -124,7 +124,7 @@ tests/             Terratest integration tests
 
 Skills are **explicitly invoked** — the agent does not autonomously skip gates.
 
-## What this teaches (interview talking points)
+## What this teaches
 
 1. **Traceability** — GitHub Issue number threads through every artifact directory
 2. **Separation of concerns** — Spec, plan, code, validation, and review are distinct review surfaces
@@ -139,4 +139,4 @@ Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a ~15 minute end
 
 ## Licence
 
-MIT
+[MPL-2.0](LICENSE)
