@@ -7,7 +7,8 @@ TMP_DIR="${ROOT_DIR}/.tmp"
 STATE_FILE="${TMP_DIR}/platform-state"
 VAULT_DEV_LOG="${TMP_DIR}/vault-dev.log"
 VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
-VAULT_TOKEN="${VAULT_TOKEN:-root}"
+VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID:-root}"
+VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID}}"
 VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
 VAULT_DEV_MODE="${VAULT_DEV_MODE:-docker}"
 
@@ -38,7 +39,7 @@ case "${VAULT_DEV_MODE}" in
     fi
     mkdir -p "${TMP_DIR}"
     nohup vault server -dev \
-      -dev-root-token-id="${VAULT_TOKEN}" \
+      -dev-root-token-id="${VAULT_DEV_ROOT_TOKEN_ID}" \
       -dev-listen-address=127.0.0.1:8200 \
       >> "${VAULT_DEV_LOG}" 2>&1 &
     VAULT_PID=$!
@@ -47,6 +48,7 @@ case "${VAULT_DEV_MODE}" in
     cat > "${STATE_FILE}" <<EOF
 VAULT_DEV_MODE=${VAULT_DEV_MODE}
 VAULT_ADDR=${VAULT_ADDR}
+VAULT_DEV_ROOT_TOKEN_ID=${VAULT_DEV_ROOT_TOKEN_ID}
 VAULT_TOKEN=${VAULT_TOKEN}
 VAULT_PID=${VAULT_PID}
 EOF

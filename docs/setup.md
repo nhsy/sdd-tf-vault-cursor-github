@@ -20,7 +20,7 @@ cp .env.example .env
 # Edit .env with your GitHub owner and repo values
 ```
 
-Never commit `.env`. Vault credentials for dev mode are documented in bootstrap output (`root` token).
+Never commit `.env`. Dev credentials default to `VAULT_DEV_ROOT_TOKEN_ID=root` and `VAULT_TOKEN=root` (see bootstrap output).
 
 Key variables:
 
@@ -29,7 +29,8 @@ Key variables:
 | `VAULT_DEV_MODE` | `docker` | `docker` or `cli` |
 | `VAULT_CONTAINER_NAME` | `vault-dev` | Docker container name |
 | `VAULT_ADDR` | `http://127.0.0.1:8200` | Vault API address |
-| `VAULT_TOKEN` | `root` | Dev mode root token |
+| `VAULT_DEV_ROOT_TOKEN_ID` | `root` | Dev mode root token (Docker env and CLI `-dev-root-token-id`) |
+| `VAULT_TOKEN` | `root` | Token for Terraform/API clients; must match `VAULT_DEV_ROOT_TOKEN_ID` |
 
 ## Bootstrap local platform
 

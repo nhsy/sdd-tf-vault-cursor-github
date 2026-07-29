@@ -41,16 +41,28 @@ No cloud resources are provisioned. No enterprise licences required.
 - Terraform ≥ 1.5, Go ≥ 1.21, Task ≥ 3.x
 - Optional: [tflint](https://github.com/terraform-linters/tflint)
 
-### Bootstrap local platform
+Copy and edit environment defaults:
 
 ```bash
 cp .env.example .env
+```
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `VAULT_DEV_MODE` | `docker` | `docker` or `cli` |
+| `VAULT_DEV_ROOT_TOKEN_ID` | `root` | Dev root token (Docker env and CLI `-dev-root-token-id`) |
+| `VAULT_TOKEN` | `root` | Token for Terraform/API clients; must match `VAULT_DEV_ROOT_TOKEN_ID` |
+| `VAULT_CONTAINER_NAME` | `vault-dev` | Docker container name |
+
+### Bootstrap local platform
+
+```bash
 task init             # chmod scripts, install pre-commit hooks
 task up               # Vault dev server + Terraform platform
 task test:local       # Terratest against local Vault
 ```
 
-`task up` starts Vault in dev mode (Docker container by default), then applies platform Terraform to enable the Kubernetes auth backend.
+`task up` starts Vault in dev mode (Docker container by default), then applies platform Terraform to enable the Kubernetes auth backend. Full auth backend configuration (CA cert, token reviewer JWT) requires a live cluster and is omitted locally — request modules still create policies, roles, and KV paths.
 
 CLI mode alternative (no Docker required):
 
@@ -62,13 +74,13 @@ Bootstrap writes runtime state under `.tmp/` (gitignored):
 
 | File | Purpose |
 |------|---------|
-| `.tmp/platform-state` | Mode, address, token, container name or CLI process PID |
+| `.tmp/platform-state` | Mode, address, root token ID, container name or CLI process PID |
 | `.tmp/vault-dev.log` | Vault dev server log (CLI mode only) |
 
-Stop the dev server or remove temp files:
+Stop the dev server and remove runtime files:
 
 ```bash
-task down             # stop Vault container or CLI process
+task down             # stop Vault and remove .tmp/
 task clean            # remove .tmp/ and Terraform cache
 ```
 
@@ -78,7 +90,7 @@ task clean            # remove .tmp/ and Terraform cache
 task validate REQUEST=GH-001-payments-api
 ```
 
-See [docs/setup.md](docs/setup.md) for full setup including MCP configuration.
+See [docs/setup.md](docs/setup.md) for full setup including MCP configuration, and [docs/architecture.md](docs/architecture.md) for the phase model and infrastructure layers.
 
 ### Common tasks
 
@@ -86,7 +98,7 @@ See [docs/setup.md](docs/setup.md) for full setup including MCP configuration.
 |------|-------------|
 | `task deps` | Check required tools are installed |
 | `task up` | Start Vault dev server and apply platform Terraform |
-| `task down` | Stop Vault dev server |
+| `task down` | Stop Vault dev server and remove `.tmp/` |
 | `task clean` | Remove `.tmp/` and Terraform cache |
 | `task lint` | Format, shellcheck, and gitleaks |
 | `task test:local` | Terratest against local Vault |
@@ -119,7 +131,7 @@ tests/             Terratest integration tests
 |-------------|------|
 | **Cursor Rules** | Enforce phase order, spec format, Terraform conventions |
 | **Cursor Skills** | Deterministic procedures for each workflow step |
-| **GitHub MCP** | Read issues, create branches and pull requests, close issues |
+| **GitHub MCP** | Read issues, create branches and pull requests, close issues in phase 7 |
 | **Bugbot** | Mandatory code review subagent before PR merge |
 
 Skills are **explicitly invoked** — the agent does not autonomously skip gates.
@@ -135,7 +147,7 @@ Skills are **explicitly invoked** — the agent does not autonomously skip gates
 
 ## Demo
 
-Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a ~15 minute end-to-end walkthrough using the golden example at `requests/GH-001-payments-api/`.
+Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a ~15 minute end-to-end walkthrough. The golden example at `requests/GH-001-payments-api/` is pre-built; create GitHub Issue #2 for a live demo (see [docs/github-issue-setup.md](docs/github-issue-setup.md)).
 
 ## Licence
 

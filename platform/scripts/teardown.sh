@@ -35,5 +35,5 @@ case "${VAULT_DEV_MODE}" in
     ;;
 esac
 
-rm -f "${STATE_FILE}"
+rm -rf "${TMP_DIR}"
 log "Teardown complete."

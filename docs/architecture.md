@@ -47,7 +47,7 @@ flowchart TB
 
   subgraph tf [Terraform]
     platform[terraform/platform]
-    module[modules/vault-service-onboard]
+    module[terraform/modules/vault-service-onboard]
     request[requests/GH-xxx/03-terraform]
   end
 
@@ -56,9 +56,27 @@ flowchart TB
   module --> vault
 ```
 
-- **Platform layer** — applied once; enables Kubernetes auth backend (KV mount provided by Vault dev mode)
+- **Platform layer** — applied once; enables Kubernetes auth backend only (KV mount provided by Vault dev mode). Auth backend configuration (CA cert, token reviewer JWT) requires a live cluster and is omitted locally.
 - **Module** — reusable `vault-service-onboard` for any service
 - **Request layer** — thin wrapper per GitHub Issue with values from approved spec
+
+## Local runtime
+
+Bootstrap and teardown are handled by `platform/scripts/` and orchestrated via `task up` / `task down`:
+
+| Mode | How Vault starts |
+|------|------------------|
+| `docker` (default) | `hashicorp/vault:latest server -dev` container on port 8200 |
+| `cli` | `vault server -dev -dev-root-token-id=${VAULT_DEV_ROOT_TOKEN_ID}` |
+
+Runtime state is written under `.tmp/` (gitignored):
+
+| File | Purpose |
+|------|---------|
+| `.tmp/platform-state` | Mode, address, root token ID, container name or CLI process PID |
+| `.tmp/vault-dev.log` | Vault dev server log (CLI mode only) |
+
+Platform Terraform state is stored locally at `.terraform-platform.tfstate` (also gitignored).
 
 ## Security model
 
@@ -72,13 +90,15 @@ Policies are derived from GitHub Issue fields, written into the spec, reviewed i
 
 ## Why local-only
 
-Interview and demo environments cannot depend on cloud accounts or enterprise licences. Vault dev mode (Docker or CLI) provides sufficient fidelity to demonstrate:
+Local demo environments cannot depend on cloud accounts or enterprise licences. Vault dev mode (Docker or CLI) provides sufficient fidelity to demonstrate:
 
 - Terraform plan/apply against a real Vault API
 - Kubernetes auth role creation (metadata binding; no live cluster required locally)
 - Full validation pipeline
 
-Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster with full Kubernetes auth backend configuration.
+Production deployment would use the same modules with environment-specific tfvars and a hardened Vault cluster with full Kubernetes auth backend configuration (CA cert and token reviewer JWT bound to the target cluster).
+
+GitHub Issues are closed manually in phase 7 after PR merge — not via `Closes #` in the PR body.
 
 ## Audit trail
 

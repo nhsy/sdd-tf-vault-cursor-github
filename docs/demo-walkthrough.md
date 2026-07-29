@@ -6,10 +6,13 @@ End-to-end demonstration of the Platform Engineering Copilot workflow.
 
 ```bash
 cp .env.example .env
-task up
+task init              # chmod scripts, install pre-commit hooks
+task up                # Vault dev server + platform Terraform
 cp .cursor/mcp.json.example .cursor/mcp.json
 # Authenticate GitHub MCP in Cursor (Settings → MCP)
 ```
+
+`task up` starts Vault in dev mode (Docker by default) and applies platform Terraform. For CLI-only hosts, use `VAULT_DEV_MODE=cli task up`. See [setup.md](setup.md) for details.
 
 Golden example (pre-built): `requests/GH-001-payments-api/`
 
@@ -67,6 +70,8 @@ Live demo issue: create **Issue #2** in GitHub (see [github-issue-setup.md](gith
 task validate REQUEST=GH-2-<service>
 ```
 
+Requires Vault running (`task up`). The validate script calls `ensure-vault-ready.sh` to restart the dev server if needed.
+
 **Show:** `04-validation/report.md` with PASS verdict and plan summary.
 
 **Say:** "Evidence artifact for auditors — plan output committed, not ephemeral."
@@ -91,7 +96,7 @@ task validate REQUEST=GH-2-<service>
 
 > Use the open-github-pr skill for GH-2.
 
-**Show:** PR with links to spec/plan/validation artifacts. `06-pr/metadata.json`. PR body includes `Closes #2` for auto-close.
+**Show:** PR with links to spec/plan/validation artifacts. `06-pr/metadata.json`. PR body links to the GitHub Issue; the issue is closed manually in phase 7 (not via `Closes #`).
 
 **Say:** "PR description points reviewers to the right phase for their concern."
 
@@ -109,17 +114,17 @@ task validate REQUEST=GH-2-<service>
 
 ---
 
-## Interview talking points
+## Key takeaways
 
 1. **Traceability** — GH-2 threads through every directory
 2. **Separation** — spec reviewer never sees Terraform
 3. **Determinism** — skills are procedures with gates, not autonomous agents
 4. **Evidence** — validation report + Bugbot findings are committed
-5. **Local parity** — same modules target real Vault in production via tfvars
+5. **Local parity** — same modules run on Vault dev and target real clusters via environment tfvars
 
 ## Quick path (golden example only)
 
-If short on time, walk through the pre-built example:
+If short on time, walk through the pre-built example (requires `task up` first):
 
 ```bash
 task validate REQUEST=GH-001-payments-api

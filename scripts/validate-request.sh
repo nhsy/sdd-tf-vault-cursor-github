@@ -10,7 +10,8 @@ REPORT="${REQ_DIR}/04-validation/report.md"
 TMP_PLAN="${REQ_DIR}/04-validation/plan.out"
 
 VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
-VAULT_TOKEN="${VAULT_TOKEN:-root}"
+VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID:-root}"
+VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID}}"
 
 log() { echo "[validate] $*"; }
 die() { echo "[validate] ERROR: $*" >&2; exit 1; }
@@ -23,6 +24,9 @@ mkdir -p "${REQ_DIR}/04-validation"
 # Ensure Vault is reachable when platform is bootstrapped
 if [ -f "${ROOT_DIR}/.tmp/platform-state" ]; then
   "${ROOT_DIR}/scripts/ensure-vault-ready.sh" >/dev/null 2>&1 || true
+  # shellcheck disable=SC1091
+  source "${ROOT_DIR}/.tmp/platform-state"
+  VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID:-root}}"
 fi
 
 # Run phase order check

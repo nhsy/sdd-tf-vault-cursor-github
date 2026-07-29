@@ -10,7 +10,8 @@ VAULT_DEV_LOG="${TMP_DIR}/vault-dev.log"
 VAULT_DEV_MODE="${VAULT_DEV_MODE:-docker}"
 VAULT_CONTAINER_NAME="${VAULT_CONTAINER_NAME:-vault-dev}"
 VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
-VAULT_TOKEN="${VAULT_TOKEN:-root}"
+VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID:-root}"
+VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID}}"
 
 log() { echo "[bootstrap] $*"; }
 die() { echo "[bootstrap] ERROR: $*" >&2; exit 1; }
@@ -60,7 +61,7 @@ case "${VAULT_DEV_MODE}" in
         docker run -d \
           --name "${VAULT_CONTAINER_NAME}" \
           -p 8200:8200 \
-          -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_TOKEN}" \
+          -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID}" \
           -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
           hashicorp/vault:latest \
           server -dev
@@ -76,7 +77,7 @@ case "${VAULT_DEV_MODE}" in
       docker run -d \
         --name "${VAULT_CONTAINER_NAME}" \
         -p 8200:8200 \
-        -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_TOKEN}" \
+        -e VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID}" \
         -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 \
         hashicorp/vault:latest \
         server -dev
@@ -86,6 +87,7 @@ case "${VAULT_DEV_MODE}" in
     cat > "${STATE_FILE}" <<EOF
 VAULT_DEV_MODE=${VAULT_DEV_MODE}
 VAULT_ADDR=${VAULT_ADDR}
+VAULT_DEV_ROOT_TOKEN_ID=${VAULT_DEV_ROOT_TOKEN_ID}
 VAULT_TOKEN=${VAULT_TOKEN}
 VAULT_CONTAINER_NAME=${VAULT_CONTAINER_NAME}
 EOF
@@ -106,7 +108,7 @@ EOF
     else
       log "Starting Vault dev server via CLI..."
       nohup vault server -dev \
-        -dev-root-token-id="${VAULT_TOKEN}" \
+        -dev-root-token-id="${VAULT_DEV_ROOT_TOKEN_ID}" \
         -dev-listen-address=127.0.0.1:8200 \
         >> "${VAULT_DEV_LOG}" 2>&1 &
       VAULT_PID=$!
@@ -118,6 +120,7 @@ EOF
     cat > "${STATE_FILE}" <<EOF
 VAULT_DEV_MODE=${VAULT_DEV_MODE}
 VAULT_ADDR=${VAULT_ADDR}
+VAULT_DEV_ROOT_TOKEN_ID=${VAULT_DEV_ROOT_TOKEN_ID}
 VAULT_TOKEN=${VAULT_TOKEN}
 VAULT_PID=${VAULT_PID}
 EOF

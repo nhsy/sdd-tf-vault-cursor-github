@@ -6,7 +6,7 @@ Configure your GitHub repository for Platform Engineering infrastructure request
 
 - GitHub Free or higher (no enterprise features required)
 - GitHub Actions enabled
-- Docker installed locally (for GitHub MCP)
+- Docker installed locally (default Vault dev mode and GitHub MCP)
 
 ## Create required labels
 
