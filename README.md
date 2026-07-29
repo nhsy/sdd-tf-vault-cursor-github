@@ -87,7 +87,7 @@ task clean            # remove .tmp/ and Terraform cache
 ### Run validation on the golden example
 
 ```bash
-task validate REQUEST=GH-001-payments-api
+task validate REQUEST=GH-001-pki-role-helloworld
 ```
 
 See [docs/setup.md](docs/setup.md) for full setup including MCP configuration, and [docs/architecture.md](docs/architecture.md) for the phase model and infrastructure layers.
@@ -122,7 +122,7 @@ tests/             Terratest integration tests
 
 | GitHub Issue | Request directory |
 |-------------|------------------|
-| Issue #1 for payments-api | `requests/GH-001-payments-api/` |
+| Issue #1 for pki-role-helloworld | `requests/GH-001-pki-role-helloworld/` |
 | Issue #42 for auth-api | `requests/GH-42-auth-api/` |
 
 ## Cursor integrations
@@ -151,7 +151,7 @@ PKI role module pattern adapted from [terraform-vault-gha-cicd](https://github.c
 
 ## Demo
 
-Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a ~15 minute end-to-end walkthrough. The golden example at `requests/GH-001-payments-api/` is pre-built; create GitHub Issue #2 for a live demo (see [docs/github-issue-setup.md](docs/github-issue-setup.md)).
+Follow [docs/demo-walkthrough.md](docs/demo-walkthrough.md) for a ~15 minute end-to-end walkthrough. The golden example at `requests/GH-001-pki-role-helloworld/` is pre-built (PKI role for `helloworld.example.com`); create GitHub Issue #2 for a live demo (see [docs/github-issue-setup.md](docs/github-issue-setup.md)).
 
 ## Licence
 

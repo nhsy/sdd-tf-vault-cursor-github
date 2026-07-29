@@ -39,7 +39,7 @@ jobs:
 
       - name: Validate golden request
         run: |
-          cd requests/GH-001-payments-api/03-terraform
+          cd requests/GH-001-pki-role-helloworld/03-terraform
           terraform init -backend=false
           terraform validate
 
@@ -68,4 +68,4 @@ jobs:
       - name: Check golden example phase order
         run: |
           chmod +x scripts/*.sh
-          ./scripts/check-phase-order.sh GH-001-payments-api
+          ./scripts/check-phase-order.sh GH-001-pki-role-helloworld

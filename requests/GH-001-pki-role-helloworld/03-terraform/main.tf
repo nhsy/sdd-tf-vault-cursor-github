@@ -30,10 +30,10 @@ provider "vault" {
 module "service_onboard" {
   source = "../../../terraform/modules/vault-service-onboard"
 
-  service_name       = "payments-api"
-  team               = "payments"
-  secret_paths       = ["config", "db"]
-  allowed_domains    = ["payments-api.example.com"]
+  service_name       = "pki-role-helloworld"
+  team               = "platform"
+  secret_paths       = []
+  allowed_domains    = ["helloworld.example.com"]
   allow_bare_domains = true
   allow_subdomains   = false
   pki_mount_path     = "pki-int"

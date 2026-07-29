@@ -100,7 +100,7 @@ gh label create "env:local" --color "0e8a16" --description "Local environment"
 ## Validate a request
 
 ```bash
-task validate REQUEST=GH-001-payments-api
+task validate REQUEST=GH-001-pki-role-helloworld
 ```
 
 If Vault is not reachable, run `./scripts/ensure-vault-ready.sh` or `task up` first.

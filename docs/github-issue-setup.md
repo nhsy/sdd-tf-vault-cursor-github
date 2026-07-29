@@ -83,13 +83,13 @@ The workflow at `.github/workflows/validate.yml` runs on every PR touching `terr
 
 - Terraform fmt and validate on all layers
 - Terratest with `SKIP_VAULT_TESTS=true`
-- Phase order check on the golden example (`GH-001-payments-api`)
+- Phase order check on the golden example (`GH-001-pki-role-helloworld`)
 
 ## Example issues for demos
 
 | Issue # | Title | Purpose |
 |---------|-------|---------|
-| #1 | Onboard payments-api to Vault | Golden example (in repo) |
+| #1 | Onboard pki-role-helloworld to Vault | Golden example (in repo) |
 | #2 | Onboard auth-api to Vault | Live demo issue |
 
 Create Issue #2 for live demos so GH-001 remains the checked-in reference.

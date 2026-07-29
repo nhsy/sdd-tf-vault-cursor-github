@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **GitHub Issue** | GH-001 |
-| **Branch** | gh/1-payments-api |
+| **Branch** | gh/1-pki-role-helloworld |
 | **Reviewed at** | 2026-07-29 |
 
 ## Findings

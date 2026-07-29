@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  REQUEST: '{{.REQUEST | default "GH-001-payments-api"}}'
+  REQUEST: '{{.REQUEST | default "GH-001-pki-role-helloworld"}}'
   VAULT_DEV_MODE: '{{.VAULT_DEV_MODE | default "docker"}}'
 
 tasks:
@@ -115,4 +115,4 @@ tasks:
     desc: Print demo walkthrough path and golden example location
     cmds:
       - echo "Demo walkthrough  docs/demo-walkthrough.md"
-      - echo "Golden example    requests/GH-001-payments-api/"
+      - echo "Golden example    requests/GH-001-pki-role-helloworld/"
