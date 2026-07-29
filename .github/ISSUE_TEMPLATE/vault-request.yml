@@ -1,0 +1,90 @@
+name: Vault Service Onboarding Request
+description: Request onboarding of a new service to Vault (KV secrets + Kubernetes auth)
+title: "Onboard <service-name> to Vault"
+labels:
+  - vault-request
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request Vault secret paths and a Kubernetes auth role for your service.
+        All fields are required. Incomplete requests will be returned to the requester.
+
+  - type: input
+    id: service_name
+    attributes:
+      label: Service name
+      description: Kebab-case identifier for the service (e.g. payments-api)
+      placeholder: payments-api
+    validations:
+      required: true
+
+  - type: input
+    id: team
+    attributes:
+      label: Team
+      description: Lowercase team name that owns this service (e.g. payments)
+      placeholder: payments
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Target environment for this request
+      options:
+        - local
+        - staging
+        - prod
+    validations:
+      required: true
+
+  - type: input
+    id: namespace
+    attributes:
+      label: Kubernetes namespace
+      description: Namespace where the service account lives (e.g. payments)
+      placeholder: payments
+    validations:
+      required: true
+
+  - type: input
+    id: service_account
+    attributes:
+      label: Kubernetes service account
+      description: Service account name that will authenticate to Vault (e.g. payments-api)
+      placeholder: payments-api
+    validations:
+      required: true
+
+  - type: textarea
+    id: secret_paths
+    attributes:
+      label: Secret paths
+      description: Comma-separated path suffixes under `secret/teams/<team>/<service>/` (e.g. config, db)
+      placeholder: "config, db"
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: How will you confirm the request is fulfilled?
+      placeholder: |
+        - Service can authenticate via Kubernetes auth
+        - Service can read config and db secrets from Vault
+        - Policy scoped to team paths only
+    validations:
+      required: true
+
+  - type: input
+    id: approver
+    attributes:
+      label: Platform lead approver
+      description: GitHub username of the platform lead who will sign off the spec
+      placeholder: platform-lead
+    validations:
+      required: true

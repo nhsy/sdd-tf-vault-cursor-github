@@ -1,0 +1,112 @@
+version: '3'
+
+vars:
+  REQUEST: '{{.REQUEST | default "GH-001-payments-api"}}'
+  KIND_CLUSTER_NAME: '{{.KIND_CLUSTER_NAME | default "pe-copilot"}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  init:
+    desc: One-time environment setup (chmod scripts, install pre-commit hooks)
+    cmds:
+      - chmod +x platform/scripts/bootstrap.sh platform/scripts/teardown.sh scripts/*.sh
+      - pre-commit install || true
+
+  deps:
+    desc: Check required dependencies are installed
+    cmds:
+      - |
+        for cmd in docker kind kubectl helm terraform go; do
+          command -v "$cmd" >/dev/null 2>&1 || { echo "Missing: $cmd"; exit 1; }
+        done
+        echo "All required dependencies found."
+
+  up:
+    desc: Start local Kind cluster and Vault dev mode
+    cmds:
+      - task: init
+      - ./platform/scripts/bootstrap.sh
+      - cd terraform/platform && terraform init -backend=false -input=false
+      - cd terraform/platform && terraform apply -auto-approve
+
+  down:
+    desc: Stop and tear down the local development environment
+    cmds:
+      - ./platform/scripts/teardown.sh
+
+  clean:
+    desc: Remove build artifacts, temporary files, and cache
+    cmds:
+      - rm -rf .tmp/
+      - find . -name ".terraform" -type d -not -path "*/\.*" -exec rm -rf {} + 2>/dev/null || true
+      - find . -name "plan.out*" -type f -delete 2>/dev/null || true
+
+  lint:
+    desc: Run all code quality, formatting, and security checks
+    cmds:
+      - terraform fmt -check -recursive terraform/ requests/ || { terraform fmt -recursive terraform/ requests/; echo "terraform fmt applied auto-fixes"; }
+      - shellcheck scripts/*.sh platform/scripts/*.sh
+      - gitleaks detect --source . --no-git
+
+  test:
+    desc: Run Terratest (skips if Vault unavailable)
+    cmds:
+      - cd tests && go test -v -timeout 10m ./...
+
+  test:all:
+    desc: Run complete test suite (lint + tests)
+    cmds:
+      - task: lint
+      - task: test
+
+  test:ci:
+    desc: Full CI verification pipeline (lint + Terratest with SKIP_VAULT_TESTS)
+    env:
+      SKIP_VAULT_TESTS: 'true'
+    cmds:
+      - task: lint
+      - cd tests && go mod tidy && go test -v -timeout 5m ./...
+
+  test:local:
+    desc: Run Terratest against local Vault (requires task up first)
+    cmds:
+      - ./scripts/ensure-vault-ready.sh || { echo "Run 'task up' first"; exit 1; }
+      - |
+        #!/usr/bin/env bash
+        set -a
+        [ -f .platform-state ] && . .platform-state
+        export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
+        export VAULT_TOKEN="${VAULT_TOKEN:-root}"
+        cd tests && go test -v -count=1 -timeout 10m ./...
+
+  build:
+    desc: Initialise Terraform for all layers (no-op for this project)
+    cmds:
+      - cd terraform/platform && terraform init -backend=false -input=false
+      - cd terraform/modules/vault-service-onboard/examples/minimal && terraform init -backend=false -input=false
+
+  validate:
+    desc: "Validate a request (fmt, validate, plan). Usage: task validate REQUEST=GH-42-payments-api"
+    cmds:
+      - ./scripts/ensure-vault-ready.sh || true
+      - ./scripts/validate-request.sh {{.REQUEST}}
+
+  validate:all:
+    desc: Validate all request directories
+    cmds:
+      - ./scripts/validate-all.sh
+
+  check-phase:
+    desc: "Check phase order gates for a request. Usage: task check-phase REQUEST=GH-42-payments-api"
+    cmds:
+      - ./scripts/check-phase-order.sh {{.REQUEST}}
+
+  demo:
+    desc: Print demo walkthrough path and golden example location
+    cmds:
+      - echo "Demo walkthrough  docs/demo-walkthrough.md"
+      - echo "Golden example    requests/GH-001-payments-api/"

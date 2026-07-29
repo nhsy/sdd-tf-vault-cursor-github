@@ -1,0 +1,41 @@
+---
+description: Required GitHub Issue fields for Vault infrastructure requests
+alwaysApply: false
+---
+
+# GitHub Issue Schema
+
+Issue template: `.github/ISSUE_TEMPLATE/vault-request.yml`
+Required label: `vault-request` (applied automatically by the issue form)
+
+## Required fields
+
+| Field | How provided | Example |
+|-------|-------------|---------|
+| Title | Issue title | `Onboard payments-api to Vault` |
+| Service name | Issue body `### Service name` | `payments-api` |
+| Team | Issue body `### Team` | `payments` |
+| Environment | Issue body `### Environment` | `local` |
+| K8s namespace | Issue body `### Kubernetes namespace` | `payments` |
+| K8s service account | Issue body `### Kubernetes service account` | `payments-api` |
+| Secret paths | Issue body `### Secret paths` | `config, db` |
+| Acceptance criteria | Issue body `### Acceptance criteria` | free text |
+| Platform lead approver | Issue body `### Platform lead approver` | `platform-lead` |
+| Label | `vault-request` | marks it as an infra request |
+
+## Request directory naming
+
+`requests/GH-<issue-number>-<service-name>/` — e.g. `requests/GH-42-payments-api/`
+
+## Rejection criteria
+
+Reject issues missing service name, team, namespace, service account, or secret paths.
+Ask requester to complete the issue form before writing a spec.
+
+## Workflow statuses
+
+| GitHub state | Maps to phase |
+|-------------|---------------|
+| Open | Issue filed or in progress |
+| Comment posted | PR created (phase 6) |
+| Closed | Merged and issue updated (phase 7) |

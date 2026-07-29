@@ -1,0 +1,8 @@
+{
+  "github_issue": "GH-001",
+  "issue_number": 1,
+  "branch": "gh/1-payments-api",
+  "pr_url": "https://github.com/example/sdd-tf-vault-cursor-github/pull/1",
+  "commit_sha": "example",
+  "created_at": "2026-07-29T00:00:00Z"
+}
