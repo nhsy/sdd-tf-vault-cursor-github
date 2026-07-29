@@ -119,10 +119,9 @@ Requires Vault running (`task up`). The validate script calls `ensure-vault-read
 After `task up`, apply the golden example and issue a certificate:
 
 ```bash
-# Credentials come from the bootstrap state file; the request provider block
-# reads TF_VAR_vault_token, so exporting VAULT_TOKEN alone is not enough.
+# The Vault provider authenticates from the environment; load the dev
+# credentials written by task up.
 set -a && . .tmp/platform-state && set +a
-export TF_VAR_vault_addr="$VAULT_ADDR" TF_VAR_vault_token="$VAULT_TOKEN"
 
 cd requests/GH-001-pki-role-helloworld/03-terraform
 terraform apply -auto-approve

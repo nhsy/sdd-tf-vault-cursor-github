@@ -83,12 +83,8 @@ fi
 
 if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then
   log "Running terraform plan against ${VAULT_ADDR}..."
-  # The request provider block reads var.vault_addr/var.vault_token, and an
-  # explicit provider argument beats the VAULT_ADDR/VAULT_TOKEN env defaults,
-  # so the values must be passed as TF_VAR_* to take effect.
+  # The Vault provider authenticates from these environment variables.
   # Dev mode only: in production inject credentials from a secrets manager.
-  export TF_VAR_vault_addr="${VAULT_ADDR}"
-  export TF_VAR_vault_token="${VAULT_TOKEN}"
   export VAULT_ADDR VAULT_TOKEN
   if terraform plan -input=false -no-color -out="${TMP_PLAN}.tfplan" > "${TMP_PLAN}" 2>&1; then
     PLAN_RESULT="PASS"

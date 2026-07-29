@@ -45,19 +45,7 @@ variable "kv_mount_path" {
   default = "secret"
 }
 
-variable "vault_addr" {
-  type = string
-}
-
-variable "vault_token" {
-  type      = string
-  sensitive = true
-}
-
-provider "vault" {
-  address = var.vault_addr
-  token   = var.vault_token
-}
+# The Vault provider reads VAULT_ADDR and VAULT_TOKEN from the environment.
 
 module "under_test" {
   source = "../../"

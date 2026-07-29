@@ -8,7 +8,12 @@ alwaysApply: false
 
 ## Security
 
-- **Never hardcode tokens** — use `var.vault_token` with `sensitive = true`
+- **No credentials in Terraform** — do not write a `provider "vault"` block and do
+  not declare `vault_addr` / `vault_token` variables. The provider reads `VAULT_ADDR`
+  and `VAULT_TOKEN` from the environment, which keeps the token out of variables,
+  `.tfvars` files, CLI history, and state.
+- **Export before running** — `export VAULT_ADDR=... VAULT_TOKEN=...`, or let
+  `task up` / `task validate` load them from `.tmp/platform-state`.
 - **Least privilege** — policies scoped to `secret/data/teams/{team}/{service}/*` and PKI issue/sign for the service role only
 - **Dev tokens only locally** — default `root` token is for Vault dev mode only
 

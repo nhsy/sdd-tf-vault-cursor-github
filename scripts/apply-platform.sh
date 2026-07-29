@@ -15,11 +15,8 @@ VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
 VAULT_DEV_ROOT_TOKEN_ID="${VAULT_DEV_ROOT_TOKEN_ID:-root}"
 VAULT_TOKEN="${VAULT_TOKEN:-${VAULT_DEV_ROOT_TOKEN_ID}}"
 
-# terraform/platform sets the provider token explicitly from var.vault_token,
-# which takes precedence over the VAULT_TOKEN env default, so the dev token has
-# to arrive as TF_VAR_*.
-export TF_VAR_vault_addr="${VAULT_ADDR}"
-export TF_VAR_vault_token="${VAULT_TOKEN}"
+# The Vault provider authenticates from these environment variables; no provider
+# block or Terraform variable carries the token.
 export VAULT_ADDR VAULT_TOKEN
 
 echo "[platform] Applying platform Terraform against ${VAULT_ADDR}"

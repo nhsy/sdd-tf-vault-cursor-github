@@ -9,23 +9,8 @@ terraform {
   }
 }
 
-variable "vault_addr" {
-  type        = string
-  description = "Vault API address"
-  default     = "http://127.0.0.1:8200"
-}
-
-variable "vault_token" {
-  type        = string
-  description = "Vault token (dev mode only)"
-  default     = "root"
-  sensitive   = true
-}
-
-provider "vault" {
-  address = var.vault_addr
-  token   = var.vault_token
-}
+# The Vault provider reads VAULT_ADDR and VAULT_TOKEN from the environment, so no
+# provider block or credential variables are needed here.
 
 module "service_onboard" {
   source = "../../../terraform/modules/vault-service-onboard"

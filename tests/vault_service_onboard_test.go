@@ -169,8 +169,12 @@ func onboardOptions(t *testing.T, runDir, serviceName, team string, secretPaths 
 			"allowed_domains": allowedDomains,
 			"pki_mount_path":  pkiMountPath,
 			"kv_mount_path":   kvMountPath,
-			"vault_addr":      vaultAddr(),
-			"vault_token":     vaultToken(),
+		},
+		// The Vault provider authenticates from the environment, so credentials
+		// never reach Terraform variables or state.
+		EnvVars: map[string]string{
+			"VAULT_ADDR":  vaultAddr(),
+			"VAULT_TOKEN": vaultToken(),
 		},
 		NoColor: true,
 	})

@@ -61,7 +61,7 @@ tasks:
       - terraform fmt -check -recursive terraform/ requests/
       - tflint --recursive --minimum-failure-severity=error
       - shellcheck scripts/*.sh platform/scripts/*.sh
-      - gitleaks detect --source . --no-git
+      - gitleaks detect --source . --no-git --config .gitleaks.toml --redact
 
   test:
     desc: Run Terratest (skips if Vault unavailable)

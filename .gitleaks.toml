@@ -1,0 +1,15 @@
+title = "sdd-tf-vault-cursor-github"
+
+[extend]
+useDefault = true
+
+# `task lint` runs `gitleaks detect --no-git`, which walks the working tree and
+# therefore also reads gitignored files. `.tmp/` holds local runtime state, test
+# logs and Terraform plan output; scanning it produces false positives (terraform
+# command lines such as `-var kv_mount_path=secret` match generic-api-key) and
+# nothing in it is ever committed.
+[allowlist]
+description = "Local scratch directory (gitignored: runtime state, logs, plan output)"
+paths = [
+  '''^\.tmp/''',
+]

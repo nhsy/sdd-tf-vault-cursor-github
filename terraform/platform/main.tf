@@ -9,10 +9,9 @@ terraform {
   }
 }
 
-provider "vault" {
-  address = var.vault_addr
-  token   = var.vault_token
-}
+# No provider block: the Vault provider reads VAULT_ADDR and VAULT_TOKEN from the
+# environment. Export them (task up does this from .tmp/platform-state) rather
+# than threading credentials through Terraform variables and state.
 
 # Vault dev mode enables KV v2 at secret/ by default; platform layer uses that mount.
 
@@ -42,8 +41,8 @@ resource "vault_pki_secret_backend_root_cert" "root" {
 
 resource "vault_pki_secret_backend_config_urls" "root" {
   backend                 = vault_mount.pki.path
-  issuing_certificates    = ["${var.vault_addr}/v1/${vault_mount.pki.path}/ca"]
-  crl_distribution_points = ["${var.vault_addr}/v1/${vault_mount.pki.path}/crl"]
+  issuing_certificates    = ["${var.pki_url_base}/v1/${vault_mount.pki.path}/ca"]
+  crl_distribution_points = ["${var.pki_url_base}/v1/${vault_mount.pki.path}/crl"]
 
   depends_on = [vault_pki_secret_backend_root_cert.root]
 }
@@ -84,8 +83,8 @@ resource "vault_pki_secret_backend_intermediate_set_signed" "int" {
 
 resource "vault_pki_secret_backend_config_urls" "int" {
   backend                 = vault_mount.pki_int.path
-  issuing_certificates    = ["${var.vault_addr}/v1/${vault_mount.pki_int.path}/ca"]
-  crl_distribution_points = ["${var.vault_addr}/v1/${vault_mount.pki_int.path}/crl"]
+  issuing_certificates    = ["${var.pki_url_base}/v1/${vault_mount.pki_int.path}/ca"]
+  crl_distribution_points = ["${var.pki_url_base}/v1/${vault_mount.pki_int.path}/crl"]
 
   depends_on = [vault_pki_secret_backend_intermediate_set_signed.int]
 }

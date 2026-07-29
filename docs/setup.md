@@ -38,11 +38,16 @@ Key variables:
 a well-known root token, so widening it exposes an unauthenticated-by-default Vault
 to your network.
 
-Terraform reads the dev credentials from `TF_VAR_vault_addr` / `TF_VAR_vault_token`,
-which `scripts/apply-platform.sh` and `scripts/validate-request.sh` set from
-`.tmp/platform-state`. Exporting only `VAULT_TOKEN` has no effect, because the
-provider blocks set `token` explicitly and an explicit argument beats the
-`VAULT_TOKEN` environment default.
+No Terraform configuration declares a `provider "vault"` block or a token variable.
+The provider authenticates from `VAULT_ADDR` and `VAULT_TOKEN` in the environment,
+so the token never lands in a variable, a `.tfvars` file, or Terraform state.
+`scripts/apply-platform.sh` and `scripts/validate-request.sh` export them from
+`.tmp/platform-state`; to run Terraform by hand, export them yourself:
+
+```bash
+export VAULT_ADDR=http://127.0.0.1:8200
+export VAULT_TOKEN=root
+```
 
 ## Bootstrap local platform
 
