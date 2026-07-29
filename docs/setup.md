@@ -11,6 +11,8 @@ Everything in this repository runs locally. No cloud resources are provisioned.
 | Terraform | 1.5+ | `brew install terraform` | All modes |
 | Go | 1.21+ | `brew install go` | All modes |
 | Task | 3.x+ | `brew install go-task` | All modes |
+| curl | any | preinstalled | Vault health and credential checks |
+| jq | 1.6+ | `brew install jq` | PKI mount check in `task validate` |
 | tflint | 0.50+ | `brew install tflint` | Optional |
 
 ## Environment configuration

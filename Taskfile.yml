@@ -20,7 +20,7 @@ tasks:
     desc: Check required dependencies are installed
     cmds:
       - |
-        for cmd in terraform go curl; do
+        for cmd in terraform go curl jq; do
           command -v "$cmd" >/dev/null 2>&1 || { echo "Missing: $cmd"; exit 1; }
         done
         if [ "${VAULT_DEV_MODE:-docker}" = "cli" ]; then

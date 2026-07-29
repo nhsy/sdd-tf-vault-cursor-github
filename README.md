@@ -38,7 +38,7 @@ No cloud resources are provisioned. No enterprise licences required.
 ### Prerequisites
 
 - Docker (default) or [Vault CLI](https://developer.hashicorp.com/vault/install) (`VAULT_DEV_MODE=cli`)
-- Terraform ≥ 1.5, Go ≥ 1.21, Task ≥ 3.x
+- Terraform ≥ 1.5, Go ≥ 1.21, Task ≥ 3.x, `curl`, `jq`
 - Optional: [tflint](https://github.com/terraform-linters/tflint)
 
 Copy and edit environment defaults:

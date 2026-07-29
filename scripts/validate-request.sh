@@ -42,9 +42,51 @@ FMT_RESULT="SKIP"
 VALIDATE_RESULT="SKIP"
 TFLINT_RESULT="SKIP"
 PLAN_RESULT="SKIP"
+AUTH_RESULT="SKIP"
+MOUNT_RESULT="SKIP"
 PLAN_SUMMARY=""
 FMT_NOTES=""
+AUTH_NOTES=""
+MOUNT_NOTES=""
 VERDICT="FAIL"
+
+# A request never creates its PKI mount, and Vault rejects a role whose backend
+# does not exist. Terraform cannot catch that at plan time, so check the mounts
+# the plan actually targets rather than assuming the platform layer is applied.
+check_pki_mounts() {
+  local mounts backends missing="" backend
+  if ! command -v jq >/dev/null 2>&1; then
+    MOUNT_RESULT="SKIP (jq not installed)"
+    return 0
+  fi
+  if ! mounts="$(curl -sf -H "X-Vault-Token: ${VAULT_TOKEN}" \
+    "${VAULT_ADDR}/v1/sys/mounts" 2>/dev/null)"; then
+    MOUNT_RESULT="SKIP (cannot list mounts)"
+    return 0
+  fi
+  backends="$(terraform show -json "${TMP_PLAN}.tfplan" 2>/dev/null | jq -r '
+    [.. | objects | select(.type? == "vault_pki_secret_backend_role")
+       | .values.backend // empty] | unique | .[]' 2>/dev/null || true)"
+  if [ -z "${backends}" ]; then
+    MOUNT_RESULT="SKIP (no PKI role in plan)"
+    return 0
+  fi
+  while IFS= read -r backend; do
+    [ -n "${backend}" ] || continue
+    # sys/mounts keys carry a trailing slash, e.g. "pki-int/".
+    if ! printf '%s' "${mounts}" \
+      | jq -e --arg p "${backend}/" '.data | has($p)' >/dev/null 2>&1; then
+      missing="${missing}${backend} "
+    fi
+  done <<< "${backends}"
+  if [ -n "${missing}" ]; then
+    MOUNT_RESULT="FAIL"
+    MOUNT_NOTES="Missing in Vault: ${missing% }. Run \`task up\` to apply the platform layer."
+  else
+    MOUNT_RESULT="PASS"
+    MOUNT_NOTES="Present: $(echo "${backends}" | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
+  fi
+}
 
 cd "${TF_DIR}"
 
@@ -82,10 +124,23 @@ else
 fi
 
 if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then
-  log "Running terraform plan against ${VAULT_ADDR}..."
   # The Vault provider authenticates from these environment variables.
   # Dev mode only: in production inject credentials from a secrets manager.
   export VAULT_ADDR VAULT_TOKEN
+
+  # sys/health is unauthenticated, and a plan for a new request is all creates,
+  # so Terraform makes no Vault API calls and succeeds even with a bad token.
+  # Without this check a PASS verdict would say nothing about whether apply works.
+  log "Checking Vault credentials..."
+  if curl -sf -H "X-Vault-Token: ${VAULT_TOKEN}" \
+    "${VAULT_ADDR}/v1/auth/token/lookup-self" >/dev/null 2>&1; then
+    AUTH_RESULT="PASS"
+  else
+    AUTH_RESULT="FAIL"
+    AUTH_NOTES="Token rejected by ${VAULT_ADDR}. Re-run \`task up\` to refresh credentials."
+  fi
+
+  log "Running terraform plan against ${VAULT_ADDR}..."
   if terraform plan -input=false -no-color -out="${TMP_PLAN}.tfplan" > "${TMP_PLAN}" 2>&1; then
     PLAN_RESULT="PASS"
     # Keep the committed excerpt to the resource/output totals. The full plan
@@ -101,13 +156,19 @@ if curl -sf "${VAULT_ADDR}/v1/sys/health" >/dev/null 2>&1; then
   fi
   # Keep the plan text from breaking out of the fenced block below.
   PLAN_SUMMARY="${PLAN_SUMMARY//\`\`\`/---}"
+
+  if [ "${PLAN_RESULT}" = "PASS" ] && [ "${AUTH_RESULT}" = "PASS" ]; then
+    log "Checking PKI mounts targeted by the plan..."
+    check_pki_mounts
+  fi
 else
   PLAN_RESULT="SKIP (Vault unreachable at ${VAULT_ADDR})"
   PLAN_SUMMARY="Run 'task up' to enable plan validation."
 fi
 
 if [[ "${FMT_RESULT}" == "PASS" ]] && [[ "${VALIDATE_RESULT}" == "PASS" ]] \
-   && [[ "${TFLINT_RESULT}" != "FAIL" ]]; then
+   && [[ "${TFLINT_RESULT}" != "FAIL" ]] && [[ "${AUTH_RESULT}" != "FAIL" ]] \
+   && [[ "${MOUNT_RESULT}" != "FAIL" ]]; then
   if [[ "${PLAN_RESULT}" == "PASS" ]]; then
     VERDICT="PASS"
   elif [[ "${PLAN_RESULT}" == SKIP* ]]; then
@@ -135,7 +196,9 @@ cat > "${REPORT}" <<EOF
 | \`terraform fmt -check\` | ${FMT_RESULT} | ${FMT_NOTES} |
 | \`terraform validate\` | ${VALIDATE_RESULT} | |
 | \`tflint\` | ${TFLINT_RESULT} | |
-| \`terraform plan\` | ${PLAN_RESULT} | Vault: ${VAULT_ADDR} |
+| \`terraform plan\` | ${PLAN_RESULT} | Vault: ${VAULT_ADDR}. Static: a new request plans only creates, so no API calls |
+| Vault credentials | ${AUTH_RESULT} | ${AUTH_NOTES} |
+| PKI mount present | ${MOUNT_RESULT} | ${MOUNT_NOTES} |
 
 ## Plan summary
 
